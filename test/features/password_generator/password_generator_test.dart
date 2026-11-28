@@ -29,11 +29,11 @@ void main() {
 
   test('usa solo i caratteri dei gruppi scelti', () {
     const options = GeneratorOptions(
-      charset: CharsetOptions(length: 200, groups: {CharGroup.digits}),
+      charset: CharsetOptions(length: 64, groups: {CharGroup.digits}),
     );
     expect(
       generateSecret(options, random: random),
-      matches(RegExp(r'^\d{200}$')),
+      matches(RegExp(r'^\d{64}$')),
     );
   });
 
@@ -62,7 +62,7 @@ void main() {
   test('esclude i caratteri simili', () {
     const options = GeneratorOptions(
       charset: CharsetOptions(
-        length: 500,
+        length: 64,
         groups: {CharGroup.upperCase, CharGroup.lowerCase, CharGroup.digits},
         excludeLookAlike: true,
       ),
@@ -309,6 +309,29 @@ void main() {
       );
     },
   );
+
+  test('speciali standard includono parentesi, trattino e underscore', () {
+    for (final char in '[]{}()<>-_'.split('')) {
+      expect(CharGroup.specials.chars, contains(char));
+    }
+    expect(CharsetOptions.maxLength, 64);
+    final charset = CharsetOptions(
+      length: 999,
+      groups: {
+        CharGroup.upperCase,
+        CharGroup.lowerCase,
+        CharGroup.digits,
+        CharGroup.specials,
+        CharGroup.specialsExtended,
+      },
+      requiredCharacters: String.fromCharCodes(
+        List.generate(100, (index) => 0x400 + index),
+      ),
+    ).normalized;
+    expect(charset.minimumLength, 64);
+    expect(charset.length, 64);
+    expect(GeneratorOptions(charset: charset).isValid, isTrue);
+  });
 
   test('opzioni salvate e rilette in JSON', () {
     for (final options in generatorProfiles.values) {

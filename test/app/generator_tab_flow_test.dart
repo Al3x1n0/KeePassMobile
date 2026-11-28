@@ -267,7 +267,7 @@ void main() {
             .onPressed,
         isNull,
       );
-      final length20 = find.byKey(const ValueKey('generator-quantity-512'));
+      final length20 = find.byKey(const ValueKey('generator-password-length'));
       await reveal(length20);
       await tester.enterText(length20, '20');
       await tester.testTextInput.receiveAction(TextInputAction.done);
@@ -348,7 +348,7 @@ void main() {
       await mode(l10n.generatorPassphrase);
       expect(options().charset.length, 0);
       expect(options().passphrase.wordCount, 7);
-      final words = find.byKey(const ValueKey('generator-quantity-64'));
+      final words = find.byKey(const ValueKey('generator-word-count'));
       await reveal(words);
       expect(
         tester.widget<TextField>(words).keyboardType,
@@ -440,6 +440,106 @@ void main() {
     });
   }
 
+  for (final dark in [false, true]) {
+    testWidgets(
+      'counter squares, custom separator and group colors: dark=$dark',
+      (tester) async {
+        final container = await _pump(tester, dark: dark);
+        container.read(routerProvider).push<String>(AppRoutes.generator);
+        await tester.pumpAndSettle();
+        final viewModel = container.read(generatorViewModelProvider.notifier);
+        viewModel.applyProfile('Passphrase5Plus');
+        await tester.pumpAndSettle();
+        final scrollable = find
+            .descendant(
+              of: find.byType(ListView).first,
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        Future<void> reveal(Finder target) async {
+          tester.state<ScrollableState>(scrollable).position.jumpTo(0);
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(target, 150, scrollable: scrollable);
+          await tester.pumpAndSettle();
+        }
+
+        for (final key in [
+          'generator-password-length',
+          'generator-word-count',
+        ]) {
+          final field = find.byKey(ValueKey(key));
+          await reveal(field);
+          final input = tester.widget<TextField>(field);
+          expect(input.decoration!.fillColor, AppColors.white);
+          expect(input.style!.color, AppColors.ink);
+          expect(tester.getSize(field), const Size(64, 64));
+          final background = find
+              .ancestor(of: field, matching: find.byType(ColoredBox))
+              .first;
+          expect(tester.widget<ColoredBox>(background).color, AppColors.white);
+          expect(tester.getSize(background), const Size(64, 64));
+        }
+        expect(
+          find.widgetWithText(TextField, l10n.generatorCustomSeparator),
+          findsOneWidget,
+        );
+        expect(
+          tester
+              .widgetList<ChoiceChip>(find.byType(ChoiceChip))
+              .every((chip) => chip.showCheckmark == false),
+          isTrue,
+        );
+        final theme = Theme.of(tester.element(find.byType(GeneratorView)));
+        for (final (chars, expected) in [
+          (
+            CharGroup.specials.chars,
+            dark
+                ? AppGeneratorColors.symbolDark
+                : AppGeneratorColors.symbolLight,
+          ),
+          (CharGroup.specialsExtended.chars, theme.colorScheme.error),
+        ]) {
+          viewModel.update(
+            GeneratorOptions(
+              charset: CharsetOptions(
+                length: chars.characters.length,
+                requiredCharacters: chars,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await reveal(find.byKey(GeneratorView.valueKey));
+          final span =
+              tester.widget<Text>(find.byKey(GeneratorView.valueKey)).textSpan
+                  as TextSpan;
+          expect(
+            span.children!.every((child) => child.style!.color == expected),
+            isTrue,
+          );
+        }
+        viewModel.update(
+          GeneratorOptions(
+            charset: CharsetOptions(
+              length: 64,
+              groups: {
+                CharGroup.upperCase,
+                CharGroup.lowerCase,
+                CharGroup.digits,
+                CharGroup.specials,
+                CharGroup.specialsExtended,
+              },
+              requiredCharacters: String.fromCharCodes(
+                List.generate(59, (index) => 0x400 + index),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      },
+    );
+  }
+
   for (final locale in [const Locale('it'), const Locale('en')]) {
     for (final dark in [false, true]) {
       testWidgets('modal compact ${locale.languageCode}, dark=$dark, 2x', (
@@ -501,7 +601,7 @@ void main() {
           generatorProfiles['Passphrase5Plus']!,
           const GeneratorOptions(
             charset: CharsetOptions(
-              length: 256,
+              length: 64,
               groups: {CharGroup.lowerCase, CharGroup.digits},
             ),
           ),

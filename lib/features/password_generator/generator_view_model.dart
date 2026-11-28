@@ -207,7 +207,19 @@ class GeneratorViewModel extends Notifier<GeneratorState> {
     if (raw == null) return defaultGeneratorOptions;
     try {
       final json = jsonDecode(raw);
-      if (json is Map<String, Object?>) return GeneratorOptions.fromJson(json);
+      if (json is Map<String, Object?>) {
+        final options = GeneratorOptions.fromJson(json);
+        return options.copyWith(
+          charset: options.charset.copyWith(
+            length: options.charset.isEnabled
+                ? 12.clamp(
+                    options.charset.minimumLength,
+                    CharsetOptions.maxLength,
+                  )
+                : 0,
+          ),
+        );
+      }
     } on FormatException {
       // Preferenza illeggibile: si riparte dalle opzioni predefinite.
     }

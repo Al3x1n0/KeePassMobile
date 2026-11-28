@@ -43,6 +43,30 @@ void main() {
     expect(state.value, hasLength(12));
   });
 
+  test(
+    'nuova apertura: 12 caratteri anche dopo una lunghezza precedente diversa',
+    () async {
+      final container = await newTestContainer();
+      await container
+          .read(sharedPreferencesProvider)
+          .setString(
+            GeneratorViewModel.storageKey,
+            jsonEncode(
+              defaultGeneratorOptions
+                  .copyWith(
+                    charset: defaultGeneratorOptions.charset.copyWith(
+                      length: 32,
+                    ),
+                  )
+                  .toJson(),
+            ),
+          );
+      final initial = container.read(generatorViewModelProvider);
+      expect(initial.options.charset.length, 12);
+      expect(initial.value, hasLength(12));
+    },
+  );
+
   test('profilo applicato, valore rigenerato e opzioni ricordate', () async {
     final container = await newTestContainer();
     container.listen(generatorViewModelProvider, (_, _) {});
@@ -91,7 +115,10 @@ void main() {
     expect(container.read(generatorViewModelProvider).options, options);
     container.invalidate(generatorViewModelProvider);
     final restored = container.read(generatorViewModelProvider);
-    expect(restored.options, options);
+    expect(
+      restored.options,
+      options.copyWith(charset: options.charset.copyWith(length: 12)),
+    );
     expect(restored.customProfiles['Synthetic required characters'], options);
     expect(restored.value, contains('!'));
     expect(restored.value, contains('?'));

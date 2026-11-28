@@ -578,5 +578,6 @@
   "generatorProfileWords": "7 parole EFF minuscole",
   "generatorProfileCombined": "5 parole con iniziali maiuscole + 2 caratteri",
   "generatorRequiredCharacters": "Caratteri obbligatori",
-  "generatorRequiredCharactersHint": "Ogni carattere distinto sarà incluso, anche se simile. Il minimo somma gruppi e caratteri obbligatori."
+  "generatorRequiredCharactersHint": "Ogni carattere distinto sarà incluso, anche se simile.",
+  "generatorCustomSeparator": "Separatore Custom"
 }

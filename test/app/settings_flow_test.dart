@@ -587,7 +587,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.widgetWithText(TextField, l10n.generatorSeparator),
+        find.widgetWithText(TextField, l10n.generatorCustomSeparator),
         150,
         scrollable: find
             .descendant(

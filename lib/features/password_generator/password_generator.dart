@@ -20,7 +20,7 @@ enum CharGroup {
   minus('-'),
   underline('_'),
   space(' '),
-  specials('!"#\$%&\'*+,./:;=?@\\^`[]{}()<>'),
+  specials('!"#\$%&\'*+,./:;=?@\\^`[]{}()<>-_'),
   specialsExtended('§©®¢°±¹²³¼½×÷«âéïñù¡¿»¦Ø'),
   brackets('[]{}()<>');
 
@@ -55,8 +55,9 @@ class CharsetOptions {
   /// Insieme esplicito, deduplicato prima della generazione.
   final String requiredCharacters;
 
-  static const maxRequiredCharacters = 128;
-  static const maxLength = 512;
+  /// Riserva un posto per ciascuno dei cinque gruppi selezionabili.
+  static const maxRequiredCharacters = 59;
+  static const maxLength = 64;
 
   List<String> get distinctRequiredCharacters =>
       normalizeRequiredCharacters(requiredCharacters).characters.toList();

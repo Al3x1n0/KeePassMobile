@@ -284,25 +284,10 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
                                           style: theme.textTheme.titleMedium
                                               ?.copyWith(
                                                 fontFamily: 'monospace',
-                                                color:
-                                                    RegExp(r'[0-9]')
-                                                        .hasMatch(char)
-                                                    ? theme.colorScheme.primary
-                                                    : RegExp(r'[^a-zA-Z]')
-                                                          .hasMatch(char)
-                                                    ? '[]{}()<>'.contains(char)
-                                                          ? theme
-                                                                .colorScheme
-                                                                .error
-                                                          : theme.brightness ==
-                                                                Brightness.dark
-                                                          ? AppGeneratorColors
-                                                                .symbolDark
-                                                          : AppGeneratorColors
-                                                                .symbolLight
-                                                    : theme
-                                                          .colorScheme
-                                                          .onSurface,
+                                                color: _characterColor(
+                                                  theme,
+                                                  char,
+                                                ),
                                               ),
                                         ),
                                     ],
@@ -410,6 +395,7 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
             if (passphrase.isEnabled)
               _section(l10n.generatorPassphrase, [
                 _QuantityControl(
+                  inputKey: const ValueKey('generator-word-count'),
                   label: l10n.generatorWordCount,
                   value: passphrase.wordCount,
                   maximum: AppLimits.generatedWords,
@@ -426,6 +412,7 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
                       (WordCase.pascalCase, l10n.generatorCasePascal),
                     ])
                       ChoiceChip(
+                        showCheckmark: false,
                         label: Text(label),
                         selected: passphrase.wordCase == wordCase,
                         onSelected: (_) => _updatePassphrase(
@@ -465,7 +452,7 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
                     LengthLimitingTextInputFormatter(AppLimits.wordSeparator),
                   ],
                   decoration: InputDecoration(
-                    hintText: l10n.generatorSeparator,
+                    labelText: l10n.generatorCustomSeparator,
                   ),
                   onChanged: (text) =>
                       _updatePassphrase(passphrase.copyWith(separator: text)),
@@ -474,6 +461,7 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
             if (charset.isEnabled)
               _section(l10n.entryPassword, [
                 _QuantityControl(
+                  inputKey: const ValueKey('generator-password-length'),
                   label: l10n.generatorLength,
                   value: charset.length,
                   minimum: charset.minimumLength,
@@ -542,6 +530,19 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
         ),
       ),
     );
+  }
+
+  Color _characterColor(ThemeData theme, String char) {
+    if (CharGroup.specials.chars.contains(char)) {
+      return theme.brightness == Brightness.dark
+          ? AppGeneratorColors.symbolDark
+          : AppGeneratorColors.symbolLight;
+    }
+    if (CharGroup.specialsExtended.chars.contains(char)) {
+      return theme.colorScheme.error;
+    }
+    if (CharGroup.digits.chars.contains(char)) return theme.colorScheme.primary;
+    return theme.colorScheme.onSurface;
   }
 
   Widget _section(String title, List<Widget> children) => ExpandableSection(
@@ -653,12 +654,14 @@ class _DistinctCharactersFormatter extends TextInputFormatter {
 
 class _QuantityControl extends StatefulWidget {
   const _QuantityControl({
+    required this.inputKey,
     required this.label,
     required this.value,
     required this.maximum,
     this.minimum = 1,
     required this.onChanged,
   });
+  final Key inputKey;
   final String label;
   final int value;
   final int maximum;
@@ -725,42 +728,58 @@ class _QuantityControlState extends State<_QuantityControl> {
                 : null,
           ),
           Expanded(
-            child: Semantics(
-              label: widget.label,
-              child: TextField(
-                key: ValueKey('generator-quantity-${widget.maximum}'),
-                controller: _controller,
-                focusNode: _focus,
-                enableIMEPersonalizedLearning: false,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(3),
-                ],
-                decoration: const InputDecoration(
-                  isDense: true,
-                  border: InputBorder.none,
+            child: Center(
+              child: SizedBox.square(
+                dimension: AppGeneratorLayout.quantitySide,
+                child: ColoredBox(
+                  color: AppColors.white,
+                  child: Semantics(
+                    label: widget.label,
+                    child: TextField(
+                      key: widget.inputKey,
+                      controller: _controller,
+                      focusNode: _focus,
+                      enableIMEPersonalizedLearning: false,
+                      keyboardType: TextInputType.number,
+                      textInputAction: TextInputAction.done,
+                      expands: true,
+                      maxLines: null,
+                      textAlign: TextAlign.center,
+                      textAlignVertical: TextAlignVertical.center,
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(color: AppColors.ink),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        LengthLimitingTextInputFormatter(3),
+                      ],
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        border: InputBorder.none,
+                        filled: true,
+                        fillColor: AppColors.white,
+                        contentPadding: EdgeInsets.zero,
+                        constraints: BoxConstraints.expand(),
+                      ),
+                      onTap: () => _controller.selection = TextSelection(
+                        baseOffset: 0,
+                        extentOffset: _controller.text.length,
+                      ),
+                      onChanged: (text) {
+                        final value = int.tryParse(text);
+                        if (value != null &&
+                            value >= widget.minimum &&
+                            value <= widget.maximum) {
+                          widget.onChanged(value);
+                        }
+                      },
+                      onEditingComplete: () {
+                        _commit();
+                        _focus.unfocus();
+                      },
+                      onTapOutside: (_) => _focus.unfocus(),
+                    ),
+                  ),
                 ),
-                onTap: () => _controller.selection = TextSelection(
-                  baseOffset: 0,
-                  extentOffset: _controller.text.length,
-                ),
-                onChanged: (text) {
-                  final value = int.tryParse(text);
-                  if (value != null &&
-                      value >= widget.minimum &&
-                      value <= widget.maximum) {
-                    widget.onChanged(value);
-                  }
-                },
-                onEditingComplete: () {
-                  _commit();
-                  _focus.unfocus();
-                },
-                onTapOutside: (_) => _focus.unfocus(),
               ),
             ),
           ),
@@ -776,12 +795,16 @@ class _QuantityControlState extends State<_QuantityControl> {
       Slider(
         min: widget.minimum.toDouble(),
         max: widget.maximum.toDouble(),
-        divisions: widget.maximum - widget.minimum,
+        divisions: widget.maximum > widget.minimum
+            ? widget.maximum - widget.minimum
+            : null,
         label: '${widget.value}',
         value: widget.value.clamp(widget.minimum, widget.maximum).toDouble(),
         semanticFormatterCallback: (value) =>
             '${widget.label}: ${value.round()}',
-        onChanged: (value) => widget.onChanged(value.round()),
+        onChanged: widget.maximum > widget.minimum
+            ? (value) => widget.onChanged(value.round())
+            : null,
       ),
     ],
   );

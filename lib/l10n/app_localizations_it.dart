@@ -1796,5 +1796,8 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get generatorRequiredCharactersHint =>
-      'Ogni carattere distinto sarà incluso, anche se simile. Il minimo somma gruppi e caratteri obbligatori.';
+      'Ogni carattere distinto sarà incluso, anche se simile.';
+
+  @override
+  String get generatorCustomSeparator => 'Separatore Custom';
 }

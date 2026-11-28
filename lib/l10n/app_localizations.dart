@@ -3251,8 +3251,14 @@ abstract class AppLocalizations {
   /// No description provided for @generatorRequiredCharactersHint.
   ///
   /// In en, this message translates to:
-  /// **'Each distinct character is included, even if look-alike. The minimum adds groups and required characters.'**
+  /// **'Each distinct character is included, even if look-alike.'**
   String get generatorRequiredCharactersHint;
+
+  /// No description provided for @generatorCustomSeparator.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom separator'**
+  String get generatorCustomSeparator;
 }
 
 class _AppLocalizationsDelegate

@@ -14,6 +14,11 @@ abstract final class AppGeneratorColors {
   static const symbolDark = Color(0xFF5DE27C);
 }
 
+/// Dimensioni del campo numerico modificabile del generatore.
+abstract final class AppGeneratorLayout {
+  static const double quantitySide = 64;
+}
+
 /// Dimensioni degli indicatori cromatici delle voci.
 abstract final class AppEntryColorLayout {
   static const double stripeWidth = 8;
@@ -93,7 +98,7 @@ abstract final class AppLimits {
   static const int sshPrivateKey = 65536;
 
   /// Generatore: caratteri casuali, parole e separatore della passphrase.
-  static const int generatedLength = 512;
+  static const int generatedLength = 64;
   static const int generatedWords = 64;
   static const int wordSeparator = 8;
 

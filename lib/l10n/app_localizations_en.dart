@@ -1784,5 +1784,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get generatorRequiredCharactersHint =>
-      'Each distinct character is included, even if look-alike. The minimum adds groups and required characters.';
+      'Each distinct character is included, even if look-alike.';
+
+  @override
+  String get generatorCustomSeparator => 'Custom separator';
 }
