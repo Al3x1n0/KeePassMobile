@@ -614,7 +614,7 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.delete_sweep_outlined),
+              find.widgetWithIcon(IconButton, Icons.delete_forever_outlined),
             )
             .onPressed,
         isNull,

@@ -113,7 +113,7 @@ void main() {
       await _pumpGroup(tester, container, groupId: id, locale: locale);
       final button = find.widgetWithIcon(
         IconButton,
-        Icons.delete_sweep_outlined,
+        Icons.delete_forever_outlined,
       );
       expect(find.byTooltip(texts.recycleBinEmpty), findsOneWidget);
       expect(tester.widget<IconButton>(button).onPressed, isNotNull);
@@ -180,7 +180,7 @@ void main() {
             locale: Locale(language),
           );
           await tester.tap(
-            find.widgetWithIcon(IconButton, Icons.delete_sweep_outlined),
+            find.widgetWithIcon(IconButton, Icons.delete_forever_outlined),
           );
           await tester.pumpAndSettle();
           if (unmount) {
@@ -224,7 +224,7 @@ void main() {
       expect(
         tester
             .widget<IconButton>(
-              find.widgetWithIcon(IconButton, Icons.delete_sweep_outlined),
+              find.widgetWithIcon(IconButton, Icons.delete_forever_outlined),
             )
             .onPressed,
         isNull,

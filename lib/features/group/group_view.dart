@@ -419,7 +419,7 @@ class _GroupViewState extends ConsumerState<GroupView> {
                   ? [
                       IconButton(
                         tooltip: l10n.recycleBinEmpty,
-                        icon: const Icon(Icons.delete_sweep_outlined),
+                        icon: const Icon(Icons.delete_forever_outlined),
                         onPressed: busy || content.isEmpty
                             ? null
                             : () => _emptyRecycleBin(id),
