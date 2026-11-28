@@ -26,7 +26,7 @@ class DemoDatabaseAccess {
   }
 }
 
-/// Installazione una tantum e rimozione della copia privata del database demo.
+/// Installazione, aggiornamento conservativo e rimozione della demo privata.
 class DemoDatabaseRepository {
   DemoDatabaseRepository(
     this._prefs,
@@ -39,6 +39,9 @@ class DemoDatabaseRepository {
     uri: 'app-private:demo',
     name: 'Rifugio-Aurora.kdbx',
   );
+  static const previousAssetHashes = [
+    '9f4ada8db2e81832b067e0ad75fffe1d34b60d42f21fd027a04cb68ca742efd1',
+  ];
   static const stateKey = 'demo_database.state';
 
   final SharedPreferences _prefs;
@@ -119,7 +122,7 @@ class DemoDatabaseRepository {
   /// Prepara la demo prima di mostrare la scelta dei database nell'app.
   ///
   /// Lo stato viene completato dopo l'inserimento nei recenti. La copia
-  /// nativa non sovrascrive mai un file esistente, anche dopo un'interruzione.
+  /// nativa aggiorna soltanto copie note intatte senza accessi aperti.
   Future<void> initialize() => _initializing ??= _initialize();
 
   Future<void> _initialize() async {
@@ -128,7 +131,6 @@ class DemoDatabaseRepository {
       await remove();
       return;
     }
-    if (_prefs.getString(stateKey) == 'ready') return;
     // Un aggiornamento rispetta anche la scelta precedente di non ricordare
     // file: la demo non riattiva questa impostazione.
     if (!AppSettingsRepository(_prefs).load().rememberRecentFiles) {
@@ -136,6 +138,17 @@ class DemoDatabaseRepository {
       return;
     }
     final asset = await rootBundle.load('assets/demo/${file.name}');
+    if (_prefs.getString(stateKey) == 'ready') {
+      if (!_sessionOpen &&
+          await _storage.updateDemoDatabase(
+            Uint8List.sublistView(asset),
+            previousAssetHashes,
+          )) {
+        await _biometrics.remove(file);
+        await _storage.finishDemoDatabaseUpdate();
+      }
+      return;
+    }
     final installed = await _storage.ensureDemoDatabase(
       Uint8List.sublistView(asset),
     );

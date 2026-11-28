@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:document_access/document_access.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -42,6 +43,23 @@ void main() {
       original,
     );
 
+    final originalHash = sha256.convert(original).toString();
+    final changedHash = sha256.convert(changed).toString();
+    expect(await documents.updateDemoDatabase(changed, [changedHash]), isFalse);
+    expect(await documents.retainDemoDatabase(), isTrue);
+    expect(
+      await documents.updateDemoDatabase(changed, [originalHash]),
+      isFalse,
+    );
+    await documents.releaseDemoDatabase();
+    expect(await documents.updateDemoDatabase(changed, [originalHash]), isTrue);
+    expect(await documents.retainDemoDatabase(), isFalse);
+    // Una ripresa restituisce true anche se il contenuto nuovo è già scritto.
+    expect(await documents.updateDemoDatabase(changed, [originalHash]), isTrue);
+    await documents.finishDemoDatabaseUpdate();
+    expect(await documents.retainDemoDatabase(), isTrue);
+    await documents.releaseDemoDatabase();
+
     await documents.write(DocumentAccess.demoDatabaseUri, changed);
     expect(await documents.ensureDemoDatabase(original), isTrue);
     expect(
@@ -56,6 +74,10 @@ void main() {
     await documents.deleteDemoDatabase(keepFile: true);
     await documents.deleteDemoDatabase();
     expect(await documents.isDemoDatabaseRemoved(), isTrue);
+    expect(
+      await documents.updateDemoDatabase(original, [changedHash]),
+      isFalse,
+    );
     expect(await documents.retainDemoDatabase(), isFalse);
     expect(await documents.ensureDemoDatabase(original), isFalse);
     expect(

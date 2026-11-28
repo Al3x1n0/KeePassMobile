@@ -1,3 +1,4 @@
+import CryptoKit
 import Flutter
 import UIKit
 import UniformTypeIdentifiers
@@ -99,6 +100,40 @@ public class DocumentAccessPlugin: NSObject, FlutterPlugin, UIDocumentPickerDele
         }
         return true
       }
+    case "updateDemoDatabase":
+      guard let bytes = args?["bytes"] as? FlutterStandardTypedData,
+        let hashes = args?["hashes"] as? [String] else {
+        return result(Self.error("io"))
+      }
+      runIo(result) {
+        Self.demoLock.lock()
+        defer { Self.demoLock.unlock() }
+        let folder = try Self.demoFolder()
+        let manager = FileManager.default
+        let file = folder.appendingPathComponent(Self.demoName)
+        let pending = folder.appendingPathComponent("updating")
+        if manager.fileExists(atPath: folder.appendingPathComponent("removed").path)
+          || Self.demoLeaseCount != 0 || !manager.fileExists(atPath: file.path) {
+          return false
+        }
+        if manager.fileExists(atPath: pending.path) { return true }
+        let hash = SHA256.hash(data: try Data(contentsOf: file))
+          .map { String(format: "%02x", $0) }.joined()
+        guard hashes.contains(hash) else { return false }
+        try Data([1]).write(to: pending, options: [.atomic, .completeFileProtection])
+        try bytes.data.write(to: file, options: [.atomic, .completeFileProtection])
+        return true
+      }
+    case "finishDemoDatabaseUpdate":
+      runIo(result) {
+        Self.demoLock.lock()
+        defer { Self.demoLock.unlock() }
+        let pending = try Self.demoFolder().appendingPathComponent("updating")
+        if FileManager.default.fileExists(atPath: pending.path) {
+          try FileManager.default.removeItem(at: pending)
+        }
+        return nil
+      }
     case "deleteDemoDatabase":
       runIo(result) {
         Self.demoLock.lock()
@@ -124,6 +159,7 @@ public class DocumentAccessPlugin: NSObject, FlutterPlugin, UIDocumentPickerDele
         let folder = try Self.demoFolder()
         let manager = FileManager.default
         if manager.fileExists(atPath: folder.appendingPathComponent("removed").path) ||
+          manager.fileExists(atPath: folder.appendingPathComponent("updating").path) ||
           !manager.fileExists(atPath: folder.appendingPathComponent(Self.demoName).path)
         {
           return false

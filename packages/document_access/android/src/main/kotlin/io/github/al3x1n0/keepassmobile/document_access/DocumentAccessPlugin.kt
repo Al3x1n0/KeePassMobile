@@ -120,6 +120,36 @@ class DocumentAccessPlugin :
                     }
                 }
             }
+            "updateDemoDatabase" -> {
+                val bytes = call.argument<ByteArray>("bytes") ?: return result.error(IO, null, null)
+                val hashes = call.argument<List<String>>("hashes") ?: return result.error(IO, null, null)
+                runIo(result) {
+                    synchronized(demoLock) {
+                        val folder = demoFolder()
+                        val pending = AtomicFile(File(folder, "updating"))
+                        val file = AtomicFile(File(folder, DEMO_NAME))
+                        if (atomicExists(AtomicFile(File(folder, "removed"))) || demoLeaseCount != 0 || !atomicExists(file)) {
+                            false
+                        } else if (atomicExists(pending)) {
+                            true
+                        } else {
+                            val hash = java.security.MessageDigest.getInstance("SHA-256")
+                                .digest(file.readFully()).joinToString("") { "%02x".format(it) }
+                            if (!hashes.contains(hash)) false else {
+                                writeAtomic(pending, byteArrayOf(1))
+                                writeAtomic(file, bytes)
+                                true
+                            }
+                        }
+                    }
+                }
+            }
+            "finishDemoDatabaseUpdate" -> runIo(result) {
+                synchronized(demoLock) {
+                    AtomicFile(File(demoFolder(), "updating")).delete()
+                    null
+                }
+            }
             "deleteDemoDatabase" -> runIo(result) {
                 synchronized(demoLock) {
                     val folder = demoFolder()
@@ -139,6 +169,7 @@ class DocumentAccessPlugin :
                 synchronized(demoLock) {
                     val folder = demoFolder()
                     if (atomicExists(AtomicFile(File(folder, "removed"))) ||
+                        atomicExists(AtomicFile(File(folder, "updating"))) ||
                         !atomicExists(AtomicFile(File(folder, DEMO_NAME)))) {
                         false
                     } else {

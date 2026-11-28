@@ -20,3 +20,10 @@ Contengono esclusivamente dati fittizi. Password: `password` (vuota per
 | test4_argon2id.kdbx | KDBX 4.0 | AES | Argon2id | password |
 | test4_blankpass.kdbx | KDBX 4.0 | AES | Argon2 | password vuota + test4.key |
 | test4_keyx.kdbx | KDBX 4.0 | ChaCha20 | Argon2 | password + test4_keyx.keyx (XML v2) |
+
+## Demo upgrade fixture
+
+`aurora-previous.kdbx` is the original synthetic Rifugio Aurora demo bundled
+with this application, retained byte-for-byte for upgrade regression tests.
+Its password is `demo1234`; all contents and credentials are fictional.
+It is separate from the third-party compatibility fixtures listed above.

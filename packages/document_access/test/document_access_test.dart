@@ -21,6 +21,19 @@ void main() {
     () => messenger.setMockMethodCallHandler(DocumentAccess.channel, null),
   );
 
+  test('upgrade demo: inoltra asset e hash, poi completa la pulizia', () async {
+    reply((call) => call.method == 'updateDemoDatabase' ? true : null);
+    final bytes = Uint8List.fromList([1, 2]);
+    expect(await access.updateDemoDatabase(bytes, ['abc']), isTrue);
+    await access.finishDemoDatabaseUpdate();
+    expect(calls.first.method, 'updateDemoDatabase');
+    expect(calls.first.arguments, {
+      'bytes': bytes,
+      'hashes': ['abc'],
+    });
+    expect(calls.last.method, 'finishDemoDatabaseUpdate');
+  });
+
   test('pick: restituisce uri, nome e contenuto', () async {
     reply(
       (_) => {

@@ -1,5 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,6 +47,24 @@ class _DemoStorage extends FileStorage {
     return DemoDatabaseRepository.file;
   }
 
+  bool updating = false;
+  int updates = 0;
+  @override
+  Future<bool> updateDemoDatabase(Uint8List asset, List<String> hashes) async {
+    if (removed || leases != 0 || bytes == null) return false;
+    if (updating) return true;
+    if (!hashes.contains(sha256.convert(bytes!).toString())) return false;
+    updating = true;
+    bytes = Uint8List.fromList(asset);
+    updates++;
+    return true;
+  }
+
+  @override
+  Future<void> finishDemoDatabaseUpdate() async {
+    updating = false;
+  }
+
   @override
   Future<FileRef> demoDatabaseRef() async => DemoDatabaseRepository.file;
 
@@ -56,7 +77,7 @@ class _DemoStorage extends FileStorage {
 
   @override
   Future<bool> retainDemoDatabase() async {
-    if (removed || bytes == null) return false;
+    if (removed || updating || bytes == null) return false;
     leases++;
     return true;
   }
@@ -248,6 +269,78 @@ void main() {
   }
 
   group('DemoDatabaseRepository', () {
+    test(
+      'upgrade copia precedente intatta: sostituisce e pulisce biometria',
+      () async {
+        final old = File('test/fixtures/kdbx/aurora-previous.kdbx')
+            .readAsBytesSync();
+        expect(
+          sha256.convert(old).toString(),
+          DemoDatabaseRepository.previousAssetHashes.single,
+        );
+        final storage = _DemoStorage()..bytes = old;
+        final env = await environment(
+          state: 'ready',
+          storage: storage,
+          recents: [const RecentFile(database: demo)],
+        );
+        await enableBiometrics(env);
+        await env.repository().initialize();
+        final asset = await rootBundle.load('assets/demo/Rifugio-Aurora.kdbx');
+        expect(storage.bytes, Uint8List.sublistView(asset));
+        expect(storage.updates, 1);
+        expect(storage.updating, isFalse);
+        expect(env.biometrics.isEnabled(demo), isFalse);
+      },
+    );
+
+    test(
+      'upgrade interrotto: termina pulizia prima di consentire sblocchi',
+      () async {
+        final asset = await rootBundle.load('assets/demo/Rifugio-Aurora.kdbx');
+        final storage = _DemoStorage()
+          ..bytes = Uint8List.sublistView(asset)
+          ..updating = true;
+        final env = await environment(state: 'ready', storage: storage);
+        await enableBiometrics(env);
+        expect(await storage.retainDemoDatabase(), isFalse);
+        await env.repository().initialize();
+        expect(env.biometrics.isEnabled(demo), isFalse);
+        expect(storage.updates, 0);
+        expect(await storage.retainDemoDatabase(), isTrue);
+      },
+    );
+
+    for (final scenario in [
+      'modificata',
+      'rimossa',
+      'sessione aperta',
+      'recenti disattivati',
+    ]) {
+      test('upgrade conserva demo $scenario', () async {
+        final old = File('test/fixtures/kdbx/aurora-previous.kdbx')
+            .readAsBytesSync();
+        final storage = _DemoStorage()
+          ..bytes = scenario == 'modificata'
+              ? Uint8List.fromList([1, 2, 3])
+              : old;
+        if (scenario == 'sessione aperta') storage.leases = 1;
+        final before = storage.bytes;
+        final env = await environment(
+          state: scenario == 'rimossa' ? 'removed' : 'ready',
+          storage: storage,
+          remember: scenario != 'recenti disattivati',
+        );
+        await env.repository().initialize();
+        expect(storage.updates, 0);
+        if (scenario == 'modificata' || scenario == 'sessione aperta') {
+          expect(storage.bytes, before);
+        } else {
+          expect(storage.bytes, isNull);
+        }
+      });
+    }
+
     test(
       'primo avvio concorrente: installa una sola copia nei recenti',
       () async {

@@ -188,6 +188,21 @@ class DocumentAccess {
     return installed;
   }
 
+  /// Aggiorna solo una copia nota, senza accessi aperti. Blocca nuovi accessi
+  /// fino alla pulizia della chiave biometrica e a [finishDemoDatabaseUpdate].
+  Future<bool> updateDemoDatabase(Uint8List bytes, List<String> hashes) async {
+    final updated = await _invoke<bool>('updateDemoDatabase', {
+      'bytes': bytes,
+      'hashes': hashes,
+    });
+    if (updated == null) throw const DocumentAccessException('io');
+    return updated;
+  }
+
+  /// Consente nuovi sblocchi dopo aver invalidato la biometria precedente.
+  Future<void> finishDemoDatabaseUpdate() =>
+      _invoke<void>('finishDemoDatabaseUpdate');
+
   /// Registra la rimozione definitiva della demo e ne elimina la copia.
   ///
   /// Con [keepFile] conserva il file per una sessione ancora aperta. Una
@@ -200,7 +215,8 @@ class DocumentAccess {
 
   /// Trattiene la copia privata per una sessione del motore corrente.
   ///
-  /// Restituisce `false` se la copia è assente o rimossa. Ogni risultato
+  /// Restituisce `false` se la copia è assente, rimossa o in aggiornamento.
+  /// Ogni risultato
   /// `true` richiede un [releaseDemoDatabase] alla chiusura della sessione.
   Future<bool> retainDemoDatabase() async {
     final retained = await _invoke<bool>('retainDemoDatabase');

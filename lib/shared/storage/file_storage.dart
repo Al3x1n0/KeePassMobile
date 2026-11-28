@@ -253,6 +253,24 @@ class FileStorage {
     }
   }
 
+  /// Sostituzione condizionata sotto lock nativo, senza acquisire sessioni.
+  Future<bool> updateDemoDatabase(Uint8List bytes, List<String> hashes) async {
+    try {
+      return await _documents.updateDemoDatabase(bytes, hashes);
+    } on DocumentAccessException {
+      throw const FileWriteException();
+    }
+  }
+
+  /// Riapre gli accessi dopo la pulizia biometrica.
+  Future<void> finishDemoDatabaseUpdate() async {
+    try {
+      await _documents.finishDemoDatabaseUpdate();
+    } on DocumentAccessException {
+      throw const FileWriteException();
+    }
+  }
+
   /// Rimuove definitivamente la demo, conservando il file con [keepFile].
   ///
   /// La cancellazione riguarda soltanto la copia privata gestita dall'app.

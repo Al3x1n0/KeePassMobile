@@ -4,6 +4,9 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keepass_mobile/features/totp/totp.dart';
+import 'package:keepass_mobile/features/favorites/favorites_view_model.dart';
+import 'package:keepass_mobile/features/password_check/password_audit.dart';
+import 'package:keepass_mobile/shared/database/entry_templates.dart';
 import 'package:keepass_mobile/shared/database/field_references.dart';
 import 'package:keepass_mobile/shared/database/kdbx_items.dart';
 import 'package:keepass_mobile/shared/ui/entry_color.dart';
@@ -23,6 +26,54 @@ void main() {
     KdbxEntry named(String title) =>
         db.root.allEntries.singleWhere((e) => entryTitle(e) == title);
 
+    expect(db.root.entries.length, inInclusiveRange(6, 8));
+    expect(
+      db.root.entries.map((e) => adaptEntryColor(e.background)).toSet(),
+      hasLength(db.root.entries.length),
+    );
+    expect(
+      db.root.entries.every((e) => adaptEntryColor(e.background) != null),
+      isTrue,
+    );
+    expect(
+      db.root.entries.map((e) => e.icon).toSet(),
+      hasLength(db.root.entries.length),
+    );
+    expect(
+      db.root.entries.where(isEntryFavorite).length,
+      inInclusiveRange(2, 3),
+    );
+    final templates = existingTemplatesGroup(db)!;
+    expect(
+      templates.entries.where(isStructuredTemplate).length,
+      greaterThanOrEqualTo(3),
+    );
+    expect(
+      named('Bozza da ripristinare').parent!.entries.length,
+      greaterThanOrEqualTo(3),
+    );
+    final audit = auditPasswords(db);
+    expect(audit.weakEntries, isNotEmpty);
+    expect(audit.duplicateGroups, isNotEmpty);
+    expect(
+      audit.protectedFieldNotices.any((n) => n.reused && n.strength.isWeak),
+      isTrue,
+    );
+    expect(named('Conto bancario').history, hasLength(3));
+    expect(named('Conto bancario').times.expires, isTrue);
+    expect(isExpired(named('Conto bancario'), DateTime.utc(2026)), isFalse);
+    expect(
+      parseTotp(
+        named('Email rifugio').fields.map((k, v) => MapEntry(k, v.text)),
+      ),
+      isNotNull,
+    );
+    expect(named('Router principale').parent!.parent!.name, 'Utenze & Rete');
+    expect(
+      resolveEntryField(db, named('Wi-Fi ospiti'), EntryFields.userName).text,
+      'Aurora-Ospiti',
+    );
+
     final login = named('Portale Aurora');
     final linked = named('Calendario camere');
     for (final key in [EntryFields.userName, EntryFields.password]) {
@@ -40,6 +91,7 @@ void main() {
     final frame = await codec.getNextFrame();
     addTearDown(frame.image.dispose);
     expect(frame.image.width, 32);
+    expect(frame.image.height, 32);
     final keys = named('Consegna chiavi');
     expect(adaptEntryColor(keys.background), EntryColor.green);
     final attachment = db.binaries.getByRef(keys.binaries['inventario.txt']!)!;
