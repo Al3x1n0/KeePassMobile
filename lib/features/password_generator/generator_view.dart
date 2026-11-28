@@ -517,6 +517,15 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
                     charset.copyWith(requiredCharacters: text),
                   ),
                 ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  l10n.generatorRequiredCharactersHint,
+                  key: const ValueKey('generator-required-description'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.m),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(l10n.generatorExcludeLookAlike(lookAlikeChars)),
@@ -731,52 +740,64 @@ class _QuantityControlState extends State<_QuantityControl> {
               child: SizedBox.square(
                 dimension: MediaQuery.textScalerOf(context)
                     .scale(AppGeneratorLayout.quantitySide),
-                child: ColoredBox(
+                child: Material(
                   color: AppColors.white,
-                  child: Semantics(
-                    label: widget.label,
-                    child: TextField(
-                      key: widget.inputKey,
-                      controller: _controller,
-                      focusNode: _focus,
-                      enableIMEPersonalizedLearning: false,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.done,
-                      expands: true,
-                      maxLines: null,
-                      textAlign: TextAlign.center,
-                      textAlignVertical: TextAlignVertical.center,
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(color: AppColors.ink),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(3),
-                      ],
-                      decoration: const InputDecoration(
-                        isDense: true,
-                        border: InputBorder.none,
-                        filled: true,
-                        fillColor: AppColors.white,
-                        contentPadding: EdgeInsets.zero,
-                        constraints: BoxConstraints.expand(),
+                  shape:
+                      Theme.of(context).chipTheme.shape ??
+                      AppGeneratorLayout.quantityShape,
+                  clipBehavior: Clip.antiAlias,
+                  // Compensa lo spazio finale del cursore per centrare le cifre.
+                  child: Transform.translate(
+                    offset: const Offset(
+                      AppGeneratorLayout.quantityCaretInset / 2,
+                      0,
+                    ),
+                    child: Semantics(
+                      label: widget.label,
+                      child: TextField(
+                        key: widget.inputKey,
+                        controller: _controller,
+                        focusNode: _focus,
+                        enableIMEPersonalizedLearning: false,
+                        keyboardType: TextInputType.number,
+                        cursorWidth: AppGeneratorLayout.quantityCursorWidth,
+                        textInputAction: TextInputAction.done,
+                        expands: true,
+                        maxLines: null,
+                        textAlign: TextAlign.center,
+                        textAlignVertical: TextAlignVertical.center,
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(color: AppColors.ink),
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(3),
+                        ],
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          border: InputBorder.none,
+                          filled: true,
+                          fillColor: AppColors.white,
+                          contentPadding: EdgeInsets.zero,
+                          constraints: BoxConstraints.expand(),
+                        ),
+                        onTap: () => _controller.selection = TextSelection(
+                          baseOffset: 0,
+                          extentOffset: _controller.text.length,
+                        ),
+                        onChanged: (text) {
+                          final value = int.tryParse(text);
+                          if (value != null &&
+                              value >= widget.minimum &&
+                              value <= widget.maximum) {
+                            widget.onChanged(value);
+                          }
+                        },
+                        onEditingComplete: () {
+                          _commit();
+                          _focus.unfocus();
+                        },
+                        onTapOutside: (_) => _focus.unfocus(),
                       ),
-                      onTap: () => _controller.selection = TextSelection(
-                        baseOffset: 0,
-                        extentOffset: _controller.text.length,
-                      ),
-                      onChanged: (text) {
-                        final value = int.tryParse(text);
-                        if (value != null &&
-                            value >= widget.minimum &&
-                            value <= widget.maximum) {
-                          widget.onChanged(value);
-                        }
-                      },
-                      onEditingComplete: () {
-                        _commit();
-                        _focus.unfocus();
-                      },
-                      onTapOutside: (_) => _focus.unfocus(),
                     ),
                   ),
                 ),

@@ -360,6 +360,15 @@ void main() {
       await reveal(required);
       expect(tester.widget<TextField>(required).decoration!.hintText, isNull);
       expect(tester.widget<TextField>(required).decoration!.helperText, isNull);
+      final description = find.byKey(
+        const ValueKey('generator-required-description'),
+      );
+      expect(find.text(l10n.generatorRequiredCharactersHint), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byType(SwitchListTile)).dy -
+            tester.getBottomLeft(description).dy,
+        AppSpacing.m,
+      );
       await tester.enterText(required, '!!😀😀');
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(required).controller!.text, '!😀');
@@ -509,11 +518,53 @@ void main() {
           expect(input.style!.color, AppColors.ink);
           expect(tester.getSize(field), const Size(48, 48));
           final background = find
-              .ancestor(of: field, matching: find.byType(ColoredBox))
+              .ancestor(of: field, matching: find.byType(Material))
               .first;
-          expect(tester.widget<ColoredBox>(background).color, AppColors.white);
+          expect(tester.widget<Material>(background).color, AppColors.white);
           expect(tester.getSize(background), const Size(48, 48));
+          expect(
+            tester.widget<Material>(background).clipBehavior,
+            Clip.antiAlias,
+          );
+          expect(
+            (tester.widget<Material>(background).shape!
+                    as RoundedRectangleBorder)
+                .borderRadius,
+            BorderRadius.circular(8),
+          );
+          for (final value in ['3', '12', '64']) {
+            await tester.enterText(field, value);
+            await tester.testTextInput.receiveAction(TextInputAction.done);
+            await tester.pumpAndSettle();
+            await reveal(field);
+            final editable = tester
+                .state<EditableTextState>(
+                  find.descendant(
+                    of: field,
+                    matching: find.byType(EditableText),
+                  ),
+                )
+                .renderEditable;
+            final boxes = editable.getBoxesForSelection(
+              TextSelection(baseOffset: 0, extentOffset: value.length),
+            );
+            final bounds = boxes
+                .map((box) => box.toRect())
+                .reduce((left, right) => left.expandToInclude(right));
+            final center = editable.localToGlobal(
+              bounds.center,
+              ancestor: tester.renderObject(background),
+            );
+            expect(
+              center.dx,
+              closeTo(tester.getSize(background).width / 2, 0.01),
+              reason: '$key, value $value',
+            );
+          }
         }
+        viewModel.applyProfile('Passphrase5Plus');
+        await tester.pumpAndSettle();
+        await reveal(find.byKey(const ValueKey('generator-word-count')));
         expect(
           find.widgetWithText(TextField, l10n.generatorCustomSeparator),
           findsOneWidget,

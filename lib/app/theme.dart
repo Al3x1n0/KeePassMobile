@@ -17,6 +17,12 @@ abstract final class AppGeneratorColors {
 /// Dimensioni del campo numerico modificabile del generatore.
 abstract final class AppGeneratorLayout {
   static const double quantitySide = 48;
+  static const double quantityCursorWidth = 2;
+  // RenderEditable riserva anche 1 dp di separazione dopo il testo.
+  static const double quantityCaretInset = quantityCursorWidth + 1;
+  static const quantityShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(8)),
+  );
 }
 
 /// Dimensioni degli indicatori cromatici delle voci.
