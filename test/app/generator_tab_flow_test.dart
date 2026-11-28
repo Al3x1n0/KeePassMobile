@@ -22,6 +22,7 @@ Future<ProviderContainer> _pump(
   WidgetTester tester, {
   Locale locale = const Locale('it'),
   TextScaler textScaler = TextScaler.noScaling,
+  bool dark = false,
 }) async {
   tester.view.physicalSize = const Size(320, 640);
   tester.view.devicePixelRatio = 1;
@@ -51,7 +52,7 @@ Future<ProviderContainer> _pump(
           ...AppLocalizations.localizationsDelegates,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        theme: buildLightTheme(),
+        theme: dark ? buildDarkTheme() : buildLightTheme(),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(textScaler: textScaler),
           child: child!,
@@ -181,6 +182,202 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final dedicated in [false, true]) {
+    testWidgets('generator modes, controls and profiles: tab=$dedicated', (
+      tester,
+    ) async {
+      final container = await _pump(tester);
+      if (dedicated) {
+        await tester.tap(_tab(l10n.navigationGenerate));
+      } else {
+        container.read(routerProvider).push<String>(AppRoutes.generator);
+      }
+      await tester.pumpAndSettle();
+      final provider = dedicated
+          ? tabGeneratorViewModelProvider
+          : generatorViewModelProvider;
+      GeneratorOptions options() => container.read(provider).options;
+      Future<void> reveal(Finder finder) async {
+        final scrollable = find
+            .descendant(
+              of: find.byType(ListView).first,
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        tester.state<ScrollableState>(scrollable).position.jumpTo(0);
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(finder, 150, scrollable: scrollable);
+        await tester.pumpAndSettle();
+      }
+
+      Future<void> mode(String label) async {
+        final target = find.descendant(
+          of: find.byWidgetPredicate((widget) => widget is SegmentedButton),
+          matching: find.text(label),
+        );
+        await reveal(target);
+        await tester.tap(target);
+        await tester.pumpAndSettle();
+      }
+
+      final decrease = find.byTooltip('${l10n.generatorLength} −');
+      final increase = find.byTooltip('${l10n.generatorLength} +');
+      await reveal(decrease);
+      await tester.tap(decrease);
+      await tester.pumpAndSettle();
+      expect(options().charset.length, 11);
+      await tester.tap(increase);
+      await tester.pumpAndSettle();
+      expect(options().charset.length, 12);
+      final slider = find.byType(Slider);
+      await reveal(slider);
+      expect(tester.widget<Slider>(slider).min, 1);
+      tester.widget<Slider>(slider).onChanged!(1);
+      await tester.pumpAndSettle();
+      expect(options().charset.length, 1);
+      expect(
+        tester
+            .widget<IconButton>(
+              find
+                  .ancestor(of: decrease, matching: find.byType(IconButton))
+                  .first,
+            )
+            .onPressed,
+        isNull,
+      );
+      final length20 = find.widgetWithText(ChoiceChip, '20');
+      await reveal(length20);
+      await tester.tap(length20);
+      await tester.pumpAndSettle();
+      expect(options().charset.length, 20);
+      expect(find.byType(FilterChip), findsNWidgets(4));
+      final chips = tester
+          .widgetList<FilterChip>(find.byType(FilterChip))
+          .toList();
+      for (final chip in chips.where((chip) => chip.selected).take(2)) {
+        chip.onSelected!(false);
+        await tester.pump();
+      }
+      expect(options().charset.groups, hasLength(1));
+      expect(
+        tester
+            .widgetList<FilterChip>(find.byType(FilterChip))
+            .singleWhere((chip) => chip.selected)
+            .onSelected,
+        isNull,
+      );
+      final advanced = find.byType(ExpansionTile);
+      await reveal(advanced);
+      await tester.tap(find.text(l10n.generatorAdvanced));
+      await tester.pumpAndSettle();
+      expect(find.byType(SwitchListTile), findsNWidgets(2));
+      await mode(l10n.generatorPassphrase);
+      expect(options().charset.length, 0);
+      expect(options().passphrase.wordCount, 7);
+      for (final value in ['-', ' ', '.', '_']) {
+        final separator = find.widgetWithText(
+          ChoiceChip,
+          value == ' ' ? l10n.generatorSpace : value,
+        );
+        await reveal(separator);
+        await tester.tap(separator);
+        await tester.pumpAndSettle();
+        expect(options().passphrase.separator, value);
+      }
+      await mode(l10n.generatorCombined);
+      expect(options().charset.length, 20);
+      expect(options().passphrase.separator, '_');
+      await mode(l10n.entryPassword);
+      expect(options().passphrase.wordCount, 0);
+      await mode(l10n.generatorPassphrase);
+      expect(options().passphrase.separator, '_');
+      final customOptions = options();
+      container.read(provider.notifier).saveProfile('Synthetic profile');
+      await tester.pump();
+      for (final name in [...generatorProfiles.keys, 'Synthetic profile']) {
+        final profile = find.widgetWithText(ListTile, l10n.generatorProfile);
+        await reveal(profile);
+        await tester.tap(profile);
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ListTile, name));
+        await tester.pumpAndSettle();
+        expect(
+          options(),
+          name == 'Synthetic profile' ? customOptions : generatorProfiles[name],
+        );
+        await reveal(
+          find.byWidgetPredicate((widget) => widget is SegmentedButton),
+        );
+        final selected = tester.widget<SegmentedButton>(
+          find.byWidgetPredicate((widget) => widget is SegmentedButton),
+        );
+        final selectedSegment = selected.segments.singleWhere(
+          (segment) => selected.selected.contains(segment.value),
+        );
+        final expected = options().charset.isEnabled
+            ? (options().passphrase.isEnabled
+                  ? l10n.generatorCombined
+                  : l10n.entryPassword)
+            : l10n.generatorPassphrase;
+        expect((selectedSegment.label as Text).data, expected);
+      }
+      expect(
+        tester
+            .widget<Text>(find.byKey(GeneratorView.valueKey))
+            .textSpan!
+            .toPlainText(),
+        container.read(provider).value,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  for (final locale in [const Locale('it'), const Locale('en')]) {
+    for (final dark in [false, true]) {
+      testWidgets('modal compact ${locale.languageCode}, dark=$dark, 2x', (
+        tester,
+      ) async {
+        final container = await _pump(
+          tester,
+          locale: locale,
+          textScaler: TextScaler.linear(2),
+          dark: dark,
+        );
+        container.read(routerProvider).push<String>(AppRoutes.generator);
+        await tester.pumpAndSettle();
+        for (final options in [
+          defaultGeneratorOptions,
+          generatorProfiles['Passphrase5Plus']!,
+          generatorProfiles['Passphrase7']!,
+        ]) {
+          container.read(generatorViewModelProvider.notifier).update(options);
+          await tester.pumpAndSettle();
+          final scrollable = find
+              .descendant(
+                of: find.byType(ListView).first,
+                matching: find.byType(Scrollable),
+              )
+              .first;
+          tester.state<ScrollableState>(scrollable).position.jumpTo(0);
+          await tester.pumpAndSettle();
+          if (options.charset.isEnabled) {
+            await tester.scrollUntilVisible(
+              find.widgetWithText(
+                FilterChip,
+                'A-Z\n${lookupAppLocalizations(locale).generatorUpperCase}',
+              ),
+              150,
+              scrollable: scrollable,
+            );
+            await tester.pumpAndSettle();
+            expect(find.byType(FilterChip), findsNWidgets(4));
+          }
+          expect(tester.takeException(), isNull);
+        }
+      });
+    }
+  }
+
   for (final locale in [const Locale('it'), const Locale('en')]) {
     testWidgets(
       'Genera ${locale.languageCode}: compatta con testo 2x e disabilitata senza valore',
@@ -195,6 +392,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         for (final options in [
+          defaultGeneratorOptions,
+          generatorProfiles['Passphrase5Plus']!,
           const GeneratorOptions(
             charset: CharsetOptions(
               length: 256,
@@ -217,7 +416,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         final scrollable = tester.state<ScrollableState>(
-          find.descendant(of: list, matching: find.byType(Scrollable)),
+          find.descendant(of: list, matching: find.byType(Scrollable)).first,
         );
         scrollable.position.jumpTo(scrollable.position.maxScrollExtent);
         await tester.pumpAndSettle();

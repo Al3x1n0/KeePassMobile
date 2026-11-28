@@ -155,7 +155,8 @@ void main() {
     expect(find.byType(GeneratorView), findsOneWidget);
     final generated = tester
         .widget<Text>(find.byKey(GeneratorView.valueKey))
-        .data!;
+        .textSpan!
+        .toPlainText();
     await tester.tap(find.text(l10n.generatorUse));
     await tester.pumpAndSettle();
     expect(find.byType(EntryEditView), findsOneWidget);

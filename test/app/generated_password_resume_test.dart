@@ -32,8 +32,10 @@ Finder _tab(String text) => find.descendant(
   matching: find.text(text),
 );
 
-String _generatedValue(WidgetTester tester) =>
-    tester.widget<Text>(find.byKey(GeneratorView.valueKey)).data!;
+String _generatedValue(WidgetTester tester) => tester
+    .widget<Text>(find.byKey(GeneratorView.valueKey))
+    .textSpan!
+    .toPlainText();
 
 void _open(ProviderContainer container, [FileRef file = _file]) => container
     .read(databaseSessionProvider.notifier)

@@ -772,7 +772,8 @@ void main() {
     expect(find.text(l10n.generatorTitle), findsOneWidget);
     final generated = tester
         .widget<Text>(find.byKey(GeneratorView.valueKey))
-        .data!;
+        .textSpan!
+        .toPlainText();
     expect(generated, hasLength(12));
 
     await tester.tap(find.text(l10n.generatorUse));

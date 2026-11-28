@@ -3175,6 +3175,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Zoom out'**
   String get iconCropZoomOut;
+
+  /// No description provided for @generatorCombined.
+  ///
+  /// In en, this message translates to:
+  /// **'Combined'**
+  String get generatorCombined;
+
+  /// No description provided for @generatorSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'Random suffix'**
+  String get generatorSuffix;
+
+  /// No description provided for @generatorAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced options'**
+  String get generatorAdvanced;
+
+  /// No description provided for @generatorStrengthLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low entropy'**
+  String get generatorStrengthLow;
+
+  /// No description provided for @generatorStrengthMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium entropy'**
+  String get generatorStrengthMedium;
+
+  /// No description provided for @generatorStrengthHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High entropy'**
+  String get generatorStrengthHigh;
+
+  /// No description provided for @generatorProfileSimple.
+  ///
+  /// In en, this message translates to:
+  /// **'12 characters: letters and digits'**
+  String get generatorProfileSimple;
+
+  /// No description provided for @generatorProfileSpecial.
+  ///
+  /// In en, this message translates to:
+  /// **'12 characters with symbols and brackets'**
+  String get generatorProfileSpecial;
+
+  /// No description provided for @generatorProfileLong.
+  ///
+  /// In en, this message translates to:
+  /// **'64 characters from all groups'**
+  String get generatorProfileLong;
+
+  /// No description provided for @generatorProfileWords.
+  ///
+  /// In en, this message translates to:
+  /// **'7 lowercase EFF words'**
+  String get generatorProfileWords;
+
+  /// No description provided for @generatorProfileCombined.
+  ///
+  /// In en, this message translates to:
+  /// **'5 title case words + 2 characters'**
+  String get generatorProfileCombined;
 }
 
 class _AppLocalizationsDelegate

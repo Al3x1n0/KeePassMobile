@@ -810,5 +810,16 @@
   "iconCropBody": "Move and zoom the image to frame a square icon.",
   "iconCropConfirm": "Use crop",
   "iconCropZoomIn": "Zoom in",
-  "iconCropZoomOut": "Zoom out"
+  "iconCropZoomOut": "Zoom out",
+  "generatorCombined": "Combined",
+  "generatorSuffix": "Random suffix",
+  "generatorAdvanced": "Advanced options",
+  "generatorStrengthLow": "Low entropy",
+  "generatorStrengthMedium": "Medium entropy",
+  "generatorStrengthHigh": "High entropy",
+  "generatorProfileSimple": "12 characters: letters and digits",
+  "generatorProfileSpecial": "12 characters with symbols and brackets",
+  "generatorProfileLong": "64 characters from all groups",
+  "generatorProfileWords": "7 lowercase EFF words",
+  "generatorProfileCombined": "5 title case words + 2 characters"
 }

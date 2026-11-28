@@ -579,6 +579,23 @@ void main() {
 
       await tester.tap(find.byTooltip(l10n.entryEditGenerate));
       await tester.pumpAndSettle();
+      await tester.tap(
+        find.descendant(
+          of: find.byWidgetPredicate((widget) => widget is SegmentedButton),
+          matching: find.text(l10n.generatorPassphrase),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.widgetWithText(TextField, l10n.generatorSeparator),
+        150,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView).first,
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       expectNoKeyboardLearning(tester);
     },
   );

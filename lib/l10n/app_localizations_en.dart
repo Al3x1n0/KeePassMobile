@@ -1744,4 +1744,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get iconCropZoomOut => 'Zoom out';
+
+  @override
+  String get generatorCombined => 'Combined';
+
+  @override
+  String get generatorSuffix => 'Random suffix';
+
+  @override
+  String get generatorAdvanced => 'Advanced options';
+
+  @override
+  String get generatorStrengthLow => 'Low entropy';
+
+  @override
+  String get generatorStrengthMedium => 'Medium entropy';
+
+  @override
+  String get generatorStrengthHigh => 'High entropy';
+
+  @override
+  String get generatorProfileSimple => '12 characters: letters and digits';
+
+  @override
+  String get generatorProfileSpecial =>
+      '12 characters with symbols and brackets';
+
+  @override
+  String get generatorProfileLong => '64 characters from all groups';
+
+  @override
+  String get generatorProfileWords => '7 lowercase EFF words';
+
+  @override
+  String get generatorProfileCombined => '5 title case words + 2 characters';
 }

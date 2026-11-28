@@ -1756,4 +1756,38 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get iconCropZoomOut => 'Riduci';
+
+  @override
+  String get generatorCombined => 'Combinata';
+
+  @override
+  String get generatorSuffix => 'Suffisso casuale';
+
+  @override
+  String get generatorAdvanced => 'Opzioni avanzate';
+
+  @override
+  String get generatorStrengthLow => 'Entropia bassa';
+
+  @override
+  String get generatorStrengthMedium => 'Entropia media';
+
+  @override
+  String get generatorStrengthHigh => 'Entropia alta';
+
+  @override
+  String get generatorProfileSimple => '12 caratteri: lettere e cifre';
+
+  @override
+  String get generatorProfileSpecial => '12 caratteri con simboli e parentesi';
+
+  @override
+  String get generatorProfileLong => '64 caratteri da tutti i gruppi';
+
+  @override
+  String get generatorProfileWords => '7 parole EFF minuscole';
+
+  @override
+  String get generatorProfileCombined =>
+      '5 parole con iniziali maiuscole + 2 caratteri';
 }

@@ -565,5 +565,16 @@
   "iconCropBody": "Sposta e ingrandisci l’immagine per inquadrare un’icona quadrata.",
   "iconCropConfirm": "Usa ritaglio",
   "iconCropZoomIn": "Ingrandisci",
-  "iconCropZoomOut": "Riduci"
+  "iconCropZoomOut": "Riduci",
+  "generatorCombined": "Combinata",
+  "generatorSuffix": "Suffisso casuale",
+  "generatorAdvanced": "Opzioni avanzate",
+  "generatorStrengthLow": "Entropia bassa",
+  "generatorStrengthMedium": "Entropia media",
+  "generatorStrengthHigh": "Entropia alta",
+  "generatorProfileSimple": "12 caratteri: lettere e cifre",
+  "generatorProfileSpecial": "12 caratteri con simboli e parentesi",
+  "generatorProfileLong": "64 caratteri da tutti i gruppi",
+  "generatorProfileWords": "7 parole EFF minuscole",
+  "generatorProfileCombined": "5 parole con iniziali maiuscole + 2 caratteri"
 }
