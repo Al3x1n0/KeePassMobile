@@ -244,6 +244,55 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
                     : 0),
           ),
           children: [
+            Row(
+              children: [
+                IconButton(
+                  tooltip: l10n.generatorSaveProfile,
+                  onPressed: state.isValid ? _saveProfile : null,
+                  icon: const Icon(Icons.bookmark_add_outlined),
+                ),
+                Expanded(
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.s,
+                    ),
+                    title: Text(l10n.generatorProfile),
+                    subtitle: Text(profile ?? l10n.generatorProfileCustom),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () async {
+                      final name = await showListSheet<String>(
+                        context: context,
+                        title: l10n.generatorProfile,
+                        buildItems: (context) => [
+                          for (final name in [
+                            ...generatorProfiles.keys,
+                            ...state.customProfiles.keys,
+                          ])
+                            ListTile(
+                              title: Text(name),
+                              subtitle: generatorProfiles.containsKey(name)
+                                  ? Text(_profileDescription(l10n, name))
+                                  : null,
+                              selected: profile == name,
+                              onTap: () => Navigator.of(context).pop(name),
+                            ),
+                        ],
+                      );
+                      if (!mounted || name == null || name.isEmpty) return;
+                      _viewModel.applyProfile(name);
+                      _remember(_options);
+                    },
+                  ),
+                ),
+                if (state.customProfiles.containsKey(profile))
+                  IconButton(
+                    tooltip: l10n.generatorRemoveProfile,
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () => _viewModel.removeProfile(profile ?? ''),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.m),
             SegmentedButton<_GeneratorMode>(
               showSelectedIcon: false,
               segments: [
@@ -346,52 +395,6 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
               ),
             ),
             const SizedBox(height: AppSpacing.m),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.generatorProfile),
-              subtitle: Text(profile ?? l10n.generatorProfileCustom),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () async {
-                final name = await showListSheet<String>(
-                  context: context,
-                  title: l10n.generatorProfile,
-                  buildItems: (context) => [
-                    for (final name in [
-                      ...generatorProfiles.keys,
-                      ...state.customProfiles.keys,
-                    ])
-                      ListTile(
-                        title: Text(name),
-                        subtitle: generatorProfiles.containsKey(name)
-                            ? Text(_profileDescription(l10n, name))
-                            : null,
-                        selected: profile == name,
-                        onTap: () => Navigator.of(context).pop(name),
-                      ),
-                  ],
-                );
-                if (!mounted || name == null || name.isEmpty) return;
-                _viewModel.applyProfile(name);
-                _remember(_options);
-              },
-            ),
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                TextButton.icon(
-                  onPressed: state.isValid ? _saveProfile : null,
-                  icon: const Icon(Icons.bookmark_add_outlined),
-                  label: Text(l10n.generatorSaveProfile),
-                ),
-                if (state.customProfiles.containsKey(profile))
-                  IconButton(
-                    tooltip: l10n.generatorRemoveProfile,
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () => _viewModel.removeProfile(profile ?? ''),
-                  ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.l),
             if (passphrase.isEnabled)
               _section(l10n.generatorPassphrase, [
                 _QuantityControl(
@@ -485,7 +488,7 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
                     tooltip:
                         group == CharGroup.specials ||
                             group == CharGroup.specialsExtended
-                        ? '${_groupLabel(l10n, group)} (${group.chars})'
+                        ? '${_groupLabel(l10n, group)} (${group.chars.characters.toSet().join()})'
                         : _groupLabel(l10n, group),
                     label: label,
                     selected: charset.groups.contains(group),
@@ -509,11 +512,7 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
                   autocorrect: false,
                   enableSuggestions: false,
                   inputFormatters: [const _DistinctCharactersFormatter()],
-                  decoration: InputDecoration(
-                    hintText: l10n.generatorRequiredCharacters,
-                    helperText: l10n.generatorRequiredCharactersHint,
-                    helperMaxLines: 8,
-                  ),
+                  decoration: const InputDecoration(),
                   onChanged: (text) => _updateCharset(
                     charset.copyWith(requiredCharacters: text),
                   ),
@@ -730,7 +729,8 @@ class _QuantityControlState extends State<_QuantityControl> {
           Expanded(
             child: Center(
               child: SizedBox.square(
-                dimension: AppGeneratorLayout.quantitySide,
+                dimension: MediaQuery.textScalerOf(context)
+                    .scale(AppGeneratorLayout.quantitySide),
                 child: ColoredBox(
                   color: AppColors.white,
                   child: Semantics(

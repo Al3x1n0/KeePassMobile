@@ -16,7 +16,7 @@ abstract final class AppGeneratorColors {
 
 /// Dimensioni del campo numerico modificabile del generatore.
 abstract final class AppGeneratorLayout {
-  static const double quantitySide = 64;
+  static const double quantitySide = 48;
 }
 
 /// Dimensioni degli indicatori cromatici delle voci.

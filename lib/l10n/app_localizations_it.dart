@@ -485,10 +485,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get generatorSpace => 'Spazio';
 
   @override
-  String get generatorSpecials => 'Speciali (!, \$, %, &, …)';
+  String get generatorSpecials => 'Speciali';
 
   @override
-  String get generatorSpecialsExtended => 'Speciali estesi (§, ©, ®, …)';
+  String get generatorSpecialsExtended => 'Speciali estesi';
 
   @override
   String generatorBrackets(String chars) {

@@ -242,6 +242,29 @@ void main() {
             ),
           );
       await tester.pumpAndSettle();
+      final profileTile = find.widgetWithText(ListTile, l10n.generatorProfile);
+      await reveal(profileTile);
+      expect(
+        tester.getBottomLeft(profileTile).dy,
+        lessThan(
+          tester
+              .getTopLeft(
+                find.byWidgetPredicate((widget) => widget is SegmentedButton),
+              )
+              .dy,
+        ),
+      );
+      final saveProfile = find.byTooltip(l10n.generatorSaveProfile);
+      expect(find.text(l10n.generatorSaveProfile), findsNothing);
+      expect(
+        tester.getRect(saveProfile).right,
+        lessThanOrEqualTo(tester.getRect(profileTile).left),
+      );
+      await tester.tap(saveProfile);
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.dialogProfileBody), findsOneWidget);
+      await tester.tap(find.text(l10n.cancel));
+      await tester.pumpAndSettle();
       final decrease = find.byTooltip('${l10n.generatorLength} −');
       final increase = find.byTooltip('${l10n.generatorLength} +');
       await reveal(decrease);
@@ -290,6 +313,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ChoiceChip, '12'), findsNothing);
       expect(find.byType(FilterChip), findsNWidgets(5));
+      for (final (group, name) in [
+        (CharGroup.specials, l10n.generatorSpecials),
+        (CharGroup.specialsExtended, l10n.generatorSpecialsExtended),
+      ]) {
+        expect(
+          find.byTooltip('$name (${group.chars.characters.toSet().join()})'),
+          findsOneWidget,
+        );
+      }
+
       final sizes = [
         for (final element in find.byType(FilterChip).evaluate())
           tester.getSize(find.byWidget(element.widget)).width,
@@ -325,6 +358,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(options().charset.length, 1);
       await reveal(required);
+      expect(tester.widget<TextField>(required).decoration!.hintText, isNull);
+      expect(tester.widget<TextField>(required).decoration!.helperText, isNull);
       await tester.enterText(required, '!!😀😀');
       await tester.pumpAndSettle();
       expect(tester.widget<TextField>(required).controller!.text, '!😀');
@@ -472,12 +507,12 @@ void main() {
           final input = tester.widget<TextField>(field);
           expect(input.decoration!.fillColor, AppColors.white);
           expect(input.style!.color, AppColors.ink);
-          expect(tester.getSize(field), const Size(64, 64));
+          expect(tester.getSize(field), const Size(48, 48));
           final background = find
               .ancestor(of: field, matching: find.byType(ColoredBox))
               .first;
           expect(tester.widget<ColoredBox>(background).color, AppColors.white);
-          expect(tester.getSize(background), const Size(64, 64));
+          expect(tester.getSize(background), const Size(48, 48));
         }
         expect(
           find.widgetWithText(TextField, l10n.generatorCustomSeparator),
@@ -489,6 +524,11 @@ void main() {
               .every((chip) => chip.showCheckmark == false),
           isTrue,
         );
+        final customSeparator = tester.widget<TextField>(
+          find.widgetWithText(TextField, l10n.generatorCustomSeparator),
+        );
+        expect(customSeparator.decoration!.hintText, isNull);
+        expect(customSeparator.decoration!.helperText, isNull);
         final theme = Theme.of(tester.element(find.byType(GeneratorView)));
         for (final (chars, expected) in [
           (

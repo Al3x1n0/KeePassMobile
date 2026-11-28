@@ -959,13 +959,13 @@ abstract class AppLocalizations {
   /// No description provided for @generatorSpecials.
   ///
   /// In en, this message translates to:
-  /// **'Special (!, \$, %, &, …)'**
+  /// **'Special'**
   String get generatorSpecials;
 
   /// No description provided for @generatorSpecialsExtended.
   ///
   /// In en, this message translates to:
-  /// **'Extended special (§, ©, ®, …)'**
+  /// **'Extended special'**
   String get generatorSpecialsExtended;
 
   /// No description provided for @generatorBrackets.
