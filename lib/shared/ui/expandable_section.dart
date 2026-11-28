@@ -2,19 +2,27 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 
-/// Riquadro espandibile con stato locale, inizialmente aperto.
+/// Riquadro condiviso, inizialmente aperto, con chiusura opzionale.
 class ExpandableSection extends StatefulWidget {
-  /// Crea un riquadro con intestazione cliccabile e contenuti condivisi.
+  /// Crea un riquadro con intestazione e contenuti condivisi.
   const ExpandableSection({
     super.key,
     required this.title,
     this.enabled = true,
+    this.collapsible = true,
+    this.margin = AppSectionLayout.margin,
     required this.children,
   });
 
   /// Titolo dell'intestazione accessibile.
   final String title;
   final bool enabled;
+
+  /// Consente di richiudere il contenuto; se false nasconde la freccia.
+  final bool collapsible;
+
+  /// Spazio esterno al riquadro.
+  final EdgeInsetsGeometry margin;
 
   /// Contenuti mostrati quando il riquadro è aperto.
   final List<Widget> children;
@@ -70,7 +78,7 @@ class _ExpandableSectionState extends State<ExpandableSection>
     super.build(context);
     final theme = Theme.of(context);
     return Padding(
-      padding: AppSectionLayout.margin,
+      padding: widget.margin,
       child: Material(
         color: !widget.enabled
             ? theme.colorScheme.onSurface.withValues(alpha: 0.06)
@@ -85,9 +93,9 @@ class _ExpandableSectionState extends State<ExpandableSection>
           children: [
             Semantics(
               header: true,
-              expanded: _expanded,
+              expanded: widget.collapsible ? _expanded : null,
               child: InkWell(
-                onTap: widget.enabled ? _toggle : null,
+                onTap: widget.enabled && widget.collapsible ? _toggle : null,
                 child: Padding(
                   padding: AppSectionLayout.headerPadding,
                   child: ConstrainedBox(
@@ -108,17 +116,18 @@ class _ExpandableSectionState extends State<ExpandableSection>
                             ),
                           ),
                         ),
-                        RotationTransition(
-                          turns: _rotation,
-                          child: Icon(
-                            Icons.expand_less,
-                            color: widget.enabled
-                                ? null
-                                : theme.colorScheme.onSurface.withValues(
-                                    alpha: 0.38,
-                                  ),
+                        if (widget.collapsible)
+                          RotationTransition(
+                            turns: _rotation,
+                            child: Icon(
+                              Icons.expand_less,
+                              color: widget.enabled
+                                  ? null
+                                  : theme.colorScheme.onSurface.withValues(
+                                      alpha: 0.38,
+                                    ),
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),

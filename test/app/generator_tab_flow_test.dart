@@ -4,6 +4,7 @@ import 'package:keepass_mobile/app/database_navigation_bar.dart';
 import 'package:keepass_mobile/app/router.dart';
 import 'package:keepass_mobile/app/routes.dart';
 import 'package:keepass_mobile/app/theme.dart';
+import 'package:keepass_mobile/shared/ui/expandable_section.dart';
 import 'package:keepass_mobile/features/entry_edit/entry_edit_view.dart';
 import 'package:keepass_mobile/features/password_generator/generator_view.dart';
 import 'package:keepass_mobile/features/password_generator/generator_view_model.dart';
@@ -245,12 +246,37 @@ void main() {
             .onPressed,
         isNull,
       );
-      final length20 = find.widgetWithText(ChoiceChip, '20');
+      final length20 = find.byKey(const ValueKey('generator-quantity-512'));
       await reveal(length20);
-      await tester.tap(length20);
+      await tester.enterText(length20, '20');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       expect(options().charset.length, 20);
+      expect(
+        tester.widget<TextField>(length20).keyboardType,
+        TextInputType.number,
+      );
+      await tester.enterText(length20, '0');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(options().charset.length, 1);
+      await tester.enterText(length20, '999');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(options().charset.length, AppLimits.generatedLength);
+      await tester.enterText(length20, '20');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(ChoiceChip, '12'), findsNothing);
       expect(find.byType(FilterChip), findsNWidgets(4));
+      final sizes = [
+        for (final element in find.byType(FilterChip).evaluate())
+          tester.getSize(find.byWidget(element.widget)).width,
+      ];
+      expect(
+        sizes.every((width) => (width - sizes.first).abs() < 0.01),
+        isTrue,
+      );
       final chips = tester
           .widgetList<FilterChip>(find.byType(FilterChip))
           .toList();
@@ -274,6 +300,23 @@ void main() {
       await mode(l10n.generatorPassphrase);
       expect(options().charset.length, 0);
       expect(options().passphrase.wordCount, 7);
+      final words = find.byKey(const ValueKey('generator-quantity-64'));
+      await reveal(words);
+      expect(
+        tester.widget<TextField>(words).keyboardType,
+        TextInputType.number,
+      );
+      await tester.enterText(words, '6');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(options().passphrase.wordCount, 6);
+      expect(find.widgetWithText(ChoiceChip, '7'), findsNothing);
+      expect(
+        tester
+            .widgetList<ExpandableSection>(find.byType(ExpandableSection))
+            .every((section) => !section.collapsible),
+        isTrue,
+      );
       for (final value in ['-', ' ', '.', '_']) {
         final separator = find.widgetWithText(
           ChoiceChip,
@@ -284,7 +327,24 @@ void main() {
         await tester.pumpAndSettle();
         expect(options().passphrase.separator, value);
       }
+      final separators = [
+        for (final value in ['-', l10n.generatorSpace, '.', '_'])
+          find.widgetWithText(ChoiceChip, value),
+      ];
+      final separatorWidth = tester.getSize(separators.first).width;
+      for (final chip in separators) {
+        expect(tester.getSize(chip).width, closeTo(separatorWidth, 0.01));
+      }
+      expect(
+        tester
+            .getTopLeft(
+              find.widgetWithText(ChoiceChip, l10n.generatorCasePascal),
+            )
+            .dy,
+        lessThan(tester.getTopLeft(separators.first).dy),
+      );
       await mode(l10n.generatorCombined);
+      expect(options().passphrase.wordCount, 6);
       expect(options().charset.length, 20);
       expect(options().passphrase.separator, '_');
       await mode(l10n.entryPassword);
@@ -362,10 +422,7 @@ void main() {
           await tester.pumpAndSettle();
           if (options.charset.isEnabled) {
             await tester.scrollUntilVisible(
-              find.widgetWithText(
-                FilterChip,
-                'A-Z\n${lookupAppLocalizations(locale).generatorUpperCase}',
-              ),
+              find.widgetWithText(FilterChip, 'A-Z'),
               150,
               scrollable: scrollable,
             );

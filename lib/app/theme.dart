@@ -8,6 +8,12 @@ abstract final class AppSpacing {
   static const double l = 24;
 }
 
+/// Colori dei simboli nell'anteprima del generatore.
+abstract final class AppGeneratorColors {
+  static const symbolLight = Color(0xFF087F23);
+  static const symbolDark = Color(0xFF5DE27C);
+}
+
 /// Dimensioni degli indicatori cromatici delle voci.
 abstract final class AppEntryColorLayout {
   static const double stripeWidth = 8;

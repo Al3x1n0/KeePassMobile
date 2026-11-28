@@ -42,6 +42,37 @@ void main() {
     ),
   );
 
+  testWidgets('riquadro fisso: titolo senza freccia o azione di chiusura', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildLightTheme(),
+        home: const Scaffold(
+          body: ExpandableSection(
+            title: 'Sezione fissa',
+            collapsible: false,
+            children: [Text('Contenuto sempre visibile')],
+          ),
+        ),
+      ),
+    );
+    expect(find.byIcon(Icons.expand_less), findsNothing);
+    final data = tester
+        .getSemantics(find.text('Sezione fissa'))
+        .getSemanticsData();
+    expect(data.flagsCollection.isHeader, isTrue);
+    expect(data.hasAction(SemanticsAction.tap), isFalse);
+    await tester.tap(find.text('Sezione fissa'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Contenuto sempre visibile').hitTestable(),
+      findsOneWidget,
+    );
+    semantics.dispose();
+  });
+
   testWidgets('stile condiviso, intestazione accessibile e spaziature', (
     tester,
   ) async {

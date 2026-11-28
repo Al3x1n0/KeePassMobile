@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../shared/ui/app_dialog.dart';
+import '../../shared/ui/expandable_section.dart';
 import '../../app/theme.dart';
 import '../../app/database_navigation_shell.dart';
 import '../../app/routes.dart';
@@ -260,7 +261,16 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
                                                     ? theme.colorScheme.primary
                                                     : RegExp(r'[^a-zA-Z]')
                                                           .hasMatch(char)
-                                                    ? theme.colorScheme.tertiary
+                                                    ? '[]{}()<>'.contains(char)
+                                                          ? theme
+                                                                .colorScheme
+                                                                .error
+                                                          : theme.brightness ==
+                                                                Brightness.dark
+                                                          ? AppGeneratorColors
+                                                                .symbolDark
+                                                          : AppGeneratorColors
+                                                                .symbolLight
                                                     : theme
                                                           .colorScheme
                                                           .onSurface,
@@ -368,212 +378,211 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
               ],
             ),
             const SizedBox(height: AppSpacing.l),
-            if (passphrase.isEnabled) ...[
-              Text(l10n.generatorPassphrase, style: theme.textTheme.titleSmall),
-              _quantity(
-                l10n.generatorWordCount,
-                passphrase.wordCount,
-                AppLimits.generatedWords,
-                [4, 5, 6, 7],
-                (value) =>
-                    _updatePassphrase(passphrase.copyWith(wordCount: value)),
-              ),
-              Wrap(
-                spacing: AppSpacing.s,
-                children: [
-                  for (final separator in ['-', ' ', '.', '_'])
-                    ChoiceChip(
-                      label: Text(
-                        separator == ' ' ? l10n.generatorSpace : separator,
-                      ),
-                      selected: passphrase.separator == separator,
-                      onSelected: (_) {
-                        _separator.text = separator;
-                        _updatePassphrase(
-                          passphrase.copyWith(separator: separator),
-                        );
-                      },
-                    ),
-                ],
-              ),
-              TextField(
-                controller: _separator,
-                enableIMEPersonalizedLearning: false,
-                inputFormatters: [
-                  LengthLimitingTextInputFormatter(AppLimits.wordSeparator),
-                ],
-                decoration: InputDecoration(labelText: l10n.generatorSeparator),
-                onChanged: (text) =>
-                    _updatePassphrase(passphrase.copyWith(separator: text)),
-              ),
-              Wrap(
-                spacing: AppSpacing.s,
-                children: [
-                  for (final (wordCase, label) in [
-                    (WordCase.lowercase, l10n.generatorCaseLower),
-                    (WordCase.uppercase, l10n.generatorCaseUpper),
-                    (WordCase.pascalCase, l10n.generatorCasePascal),
-                  ])
-                    ChoiceChip(
-                      label: Text(label),
-                      selected: passphrase.wordCase == wordCase,
-                      onSelected: (_) => _updatePassphrase(
-                        passphrase.copyWith(wordCase: wordCase),
-                      ),
-                    ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.m),
-            ],
-            if (charset.isEnabled) ...[
-              Text(
-                passphrase.isEnabled
-                    ? l10n.generatorSuffix
-                    : l10n.generatorCharacters,
-                style: theme.textTheme.titleSmall,
-              ),
-              _quantity(
-                l10n.generatorLength,
-                charset.length,
-                AppLimits.generatedLength,
-                [12, 16, 20, 32],
-                (value) => _updateCharset(charset.copyWith(length: value)),
-              ),
-              for (final row in [
-                [CharGroup.upperCase, CharGroup.lowerCase],
-                [CharGroup.digits, CharGroup.specials],
-              ])
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            if (passphrase.isEnabled)
+              _section(l10n.generatorPassphrase, [
+                _QuantityControl(
+                  label: l10n.generatorWordCount,
+                  value: passphrase.wordCount,
+                  maximum: AppLimits.generatedWords,
+                  onChanged: (value) =>
+                      _updatePassphrase(passphrase.copyWith(wordCount: value)),
+                ),
+                Wrap(
+                  spacing: AppSpacing.s,
+                  runSpacing: AppSpacing.s,
                   children: [
-                    for (final group in row)
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.xs),
-                          child: FilterChip(
-                            label: Text(
-                              '${switch (group) {
-                                CharGroup.upperCase => 'A-Z',
-                                CharGroup.lowerCase => 'a-z',
-                                CharGroup.digits => '0-9',
-                                _ => '!@#',
-                              }}\n${_groupLabel(l10n, group)}',
-                            ),
-                            selected: charset.groups.contains(group),
-                            onSelected:
-                                charset.groups.length == 1 &&
-                                    charset.groups.contains(group)
-                                ? null
-                                : (selected) => _toggleGroup(group, selected),
-                          ),
+                    for (final (wordCase, label) in [
+                      (WordCase.lowercase, l10n.generatorCaseLower),
+                      (WordCase.uppercase, l10n.generatorCaseUpper),
+                      (WordCase.pascalCase, l10n.generatorCasePascal),
+                    ])
+                      ChoiceChip(
+                        label: Text(label),
+                        selected: passphrase.wordCase == wordCase,
+                        onSelected: (_) => _updatePassphrase(
+                          passphrase.copyWith(wordCase: wordCase),
                         ),
                       ),
                   ],
                 ),
-              ExpansionTile(
-                title: Text(l10n.generatorAdvanced),
-                children: [
-                  for (final group in [
-                    CharGroup.minus,
-                    CharGroup.underline,
-                    CharGroup.space,
-                    CharGroup.brackets,
-                    CharGroup.specialsExtended,
-                  ])
-                    CheckboxListTile(
-                      title: Text(_groupLabel(l10n, group)),
-                      subtitle: group == CharGroup.space
-                          ? null
-                          : Text(group.chars),
-                      value: charset.groups.contains(group),
-                      onChanged:
-                          charset.groups.length == 1 &&
-                              charset.groups.contains(group)
-                          ? null
-                          : (selected) =>
-                                _toggleGroup(group, selected ?? false),
-                    ),
-                  SwitchListTile(
-                    title: Text(l10n.generatorExcludeLookAlike(lookAlikeChars)),
-                    value: charset.excludeLookAlike,
-                    onChanged: (value) => _updateCharset(
-                      charset.copyWith(excludeLookAlike: value),
-                    ),
+                const SizedBox(height: AppSpacing.m),
+                Text(
+                  l10n.generatorSeparator,
+                  style: theme.textTheme.titleSmall,
+                ),
+                const SizedBox(height: AppSpacing.s),
+                _equalChips(['-', l10n.generatorSpace, '.', '_'], (
+                  index,
+                  label,
+                ) {
+                  final separator = ['-', ' ', '.', '_'][index];
+                  return ChoiceChip(
+                    showCheckmark: false,
+                    label: label,
+                    selected: passphrase.separator == separator,
+                    onSelected: (_) {
+                      _separator.text = separator;
+                      _updatePassphrase(
+                        passphrase.copyWith(separator: separator),
+                      );
+                    },
+                  );
+                }),
+                const SizedBox(height: AppSpacing.s),
+                TextField(
+                  controller: _separator,
+                  enableIMEPersonalizedLearning: false,
+                  inputFormatters: [
+                    LengthLimitingTextInputFormatter(AppLimits.wordSeparator),
+                  ],
+                  decoration: InputDecoration(
+                    hintText: l10n.generatorSeparator,
                   ),
-                  SwitchListTile(
-                    title: Text(l10n.generatorAtLeastOne),
-                    value: charset.atLeastOneFromEachGroup,
-                    onChanged: (value) => _updateCharset(
-                      charset.copyWith(atLeastOneFromEachGroup: value),
+                  onChanged: (text) =>
+                      _updatePassphrase(passphrase.copyWith(separator: text)),
+                ),
+              ]),
+            if (charset.isEnabled)
+              _section(l10n.entryPassword, [
+                _QuantityControl(
+                  label: l10n.generatorLength,
+                  value: charset.length,
+                  maximum: AppLimits.generatedLength,
+                  onChanged: (value) =>
+                      _updateCharset(charset.copyWith(length: value)),
+                ),
+                _equalChips(['A-Z', 'a-z', '0-9', '!@#'], (index, label) {
+                  final group = [
+                    CharGroup.upperCase,
+                    CharGroup.lowerCase,
+                    CharGroup.digits,
+                    CharGroup.specials,
+                  ][index];
+                  return FilterChip(
+                    showCheckmark: false,
+                    tooltip: _groupLabel(l10n, group),
+                    label: label,
+                    selected: charset.groups.contains(group),
+                    onSelected:
+                        charset.groups.length == 1 &&
+                            charset.groups.contains(group)
+                        ? null
+                        : (selected) => _toggleGroup(group, selected),
+                  );
+                }),
+                ExpansionTile(
+                  title: Text(l10n.generatorAdvanced),
+                  children: [
+                    for (final group in [
+                      CharGroup.minus,
+                      CharGroup.underline,
+                      CharGroup.space,
+                      CharGroup.brackets,
+                      CharGroup.specialsExtended,
+                    ])
+                      CheckboxListTile(
+                        title: Text(_groupLabel(l10n, group)),
+                        subtitle: group == CharGroup.space
+                            ? null
+                            : Text(group.chars),
+                        value: charset.groups.contains(group),
+                        onChanged:
+                            charset.groups.length == 1 &&
+                                charset.groups.contains(group)
+                            ? null
+                            : (selected) =>
+                                  _toggleGroup(group, selected ?? false),
+                      ),
+                    SwitchListTile(
+                      title: Text(
+                        l10n.generatorExcludeLookAlike(lookAlikeChars),
+                      ),
+                      value: charset.excludeLookAlike,
+                      onChanged: (value) => _updateCharset(
+                        charset.copyWith(excludeLookAlike: value),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    SwitchListTile(
+                      title: Text(l10n.generatorAtLeastOne),
+                      value: charset.atLeastOneFromEachGroup,
+                      onChanged: (value) => _updateCharset(
+                        charset.copyWith(atLeastOneFromEachGroup: value),
+                      ),
+                    ),
+                  ],
+                ),
+              ]),
           ],
         ),
       ),
     );
   }
 
-  Widget _quantity(
-    String label,
-    int value,
-    int maximum,
-    List<int> presets,
-    ValueChanged<int> onChanged,
-  ) {
-    final displayed = value.clamp(1, maximum);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label),
-        Row(
-          children: [
-            IconButton(
-              tooltip: '$label −',
-              icon: const Icon(Icons.remove),
-              onPressed: displayed > 1 ? () => onChanged(displayed - 1) : null,
-            ),
-            Expanded(
-              child: Text(
-                '$displayed',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge,
+  Widget _section(String title, List<Widget> children) => ExpandableSection(
+    title: title,
+    collapsible: false,
+    margin: const EdgeInsets.symmetric(vertical: AppSpacing.s),
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.m,
+          0,
+          AppSpacing.m,
+          AppSpacing.m,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
+      ),
+    ],
+  );
+
+  Widget _equalChips(
+    List<String> labels,
+    Widget Function(int, Widget) buildChip,
+  ) => LayoutBuilder(
+    builder: (context, constraints) {
+      final style = Theme.of(context).textTheme.labelLarge;
+      var labelWidth = 0.0;
+      for (final label in labels) {
+        final painter = TextPainter(
+          text: TextSpan(text: label, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout();
+        if (painter.width > labelWidth) labelWidth = painter.width;
+        painter.dispose();
+      }
+      final width = (labelWidth + AppSpacing.m * 2).clamp(
+        0.0,
+        constraints.maxWidth,
+      );
+      return Wrap(
+        spacing: AppSpacing.s,
+        runSpacing: AppSpacing.s,
+        children: [
+          for (var index = 0; index < labels.length; index++)
+            SizedBox(
+              width: width,
+              child: buildChip(
+                index,
+                SizedBox(
+                  width: width - AppSpacing.m * 2,
+                  child: Text(
+                    labels[index],
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.visible,
+                    softWrap: false,
+                  ),
+                ),
               ),
             ),
-            IconButton(
-              tooltip: '$label +',
-              icon: const Icon(Icons.add),
-              onPressed: displayed < maximum
-                  ? () => onChanged(displayed + 1)
-                  : null,
-            ),
-          ],
-        ),
-        Slider(
-          min: 1,
-          max: maximum.toDouble(),
-          divisions: maximum - 1,
-          label: '$displayed',
-          semanticFormatterCallback: (value) => '$label: ${value.round()}',
-          value: displayed.toDouble(),
-          onChanged: (value) => onChanged(value.round()),
-        ),
-        Wrap(
-          spacing: AppSpacing.s,
-          children: [
-            for (final preset in presets)
-              ChoiceChip(
-                label: Text('$preset'),
-                selected: value == preset,
-                onSelected: (_) => onChanged(preset),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
+        ],
+      );
+    },
+  );
 
   static String _profileDescription(AppLocalizations l10n, String name) =>
       switch (name) {
@@ -596,6 +605,138 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
         CharGroup.specialsExtended => l10n.generatorSpecialsExtended,
         CharGroup.brackets => l10n.generatorBrackets(CharGroup.brackets.chars),
       };
+}
+
+class _QuantityControl extends StatefulWidget {
+  const _QuantityControl({
+    required this.label,
+    required this.value,
+    required this.maximum,
+    required this.onChanged,
+  });
+  final String label;
+  final int value;
+  final int maximum;
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<_QuantityControl> createState() => _QuantityControlState();
+}
+
+class _QuantityControlState extends State<_QuantityControl> {
+  late final TextEditingController _controller;
+  final _focus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: '${widget.value}');
+    _focus.addListener(_focusChanged);
+  }
+
+  void _focusChanged() {
+    if (!_focus.hasFocus) _commit();
+  }
+
+  void _commit() {
+    final value = (int.tryParse(_controller.text) ?? widget.value).clamp(
+      1,
+      widget.maximum,
+    );
+    _controller.text = '$value';
+    if (value != widget.value) widget.onChanged(value);
+  }
+
+  @override
+  void didUpdateWidget(covariant _QuantityControl oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.value != widget.value &&
+        int.tryParse(_controller.text) != widget.value) {
+      _controller.text = '${widget.value}';
+    }
+  }
+
+  @override
+  void dispose() {
+    _focus.removeListener(_focusChanged);
+    _focus.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(widget.label),
+      Row(
+        children: [
+          IconButton(
+            tooltip: '${widget.label} −',
+            icon: const Icon(Icons.remove),
+            onPressed: widget.value > 1
+                ? () => widget.onChanged(widget.value - 1)
+                : null,
+          ),
+          Expanded(
+            child: Semantics(
+              label: widget.label,
+              child: TextField(
+                key: ValueKey('generator-quantity-${widget.maximum}'),
+                controller: _controller,
+                focusNode: _focus,
+                enableIMEPersonalizedLearning: false,
+                keyboardType: TextInputType.number,
+                textInputAction: TextInputAction.done,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleLarge,
+                inputFormatters: [
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(3),
+                ],
+                decoration: const InputDecoration(
+                  isDense: true,
+                  border: InputBorder.none,
+                ),
+                onTap: () => _controller.selection = TextSelection(
+                  baseOffset: 0,
+                  extentOffset: _controller.text.length,
+                ),
+                onChanged: (text) {
+                  final value = int.tryParse(text);
+                  if (value != null && value >= 1 && value <= widget.maximum) {
+                    widget.onChanged(value);
+                  }
+                },
+                onEditingComplete: () {
+                  _commit();
+                  _focus.unfocus();
+                },
+                onTapOutside: (_) => _focus.unfocus(),
+              ),
+            ),
+          ),
+          IconButton(
+            tooltip: '${widget.label} +',
+            icon: const Icon(Icons.add),
+            onPressed: widget.value < widget.maximum
+                ? () => widget.onChanged(widget.value + 1)
+                : null,
+          ),
+        ],
+      ),
+      Slider(
+        min: 1,
+        max: widget.maximum.toDouble(),
+        divisions: widget.maximum - 1,
+        label: '${widget.value}',
+        value: widget.value.clamp(1, widget.maximum).toDouble(),
+        semanticFormatterCallback: (value) =>
+            '${widget.label}: ${value.round()}',
+        onChanged: (value) => widget.onChanged(value.round()),
+      ),
+    ],
+  );
 }
 
 /// Nome del profilo da salvare.
