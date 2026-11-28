@@ -134,6 +134,182 @@ void main() {
     );
   });
 
+  test(
+    'ogni gruppo è obbligatorio anche con la vecchia opzione disattivata',
+    () {
+      const options = GeneratorOptions(
+        charset: CharsetOptions(
+          length: 3,
+          groups: {CharGroup.upperCase, CharGroup.lowerCase, CharGroup.digits},
+          atLeastOneFromEachGroup: false,
+        ),
+      );
+      for (var i = 0; i < 100; i++) {
+        final value = generateSecret(options, random: random);
+        expect(value, hasLength(3));
+        expect(value, matches(RegExp(r'[A-Z]')));
+        expect(value, matches(RegExp(r'[a-z]')));
+        expect(value, matches(RegExp(r'[0-9]')));
+      }
+    },
+  );
+
+  test(
+    'lunghezza insufficiente rifiutata, normalizzazione al minimo dinamico',
+    () {
+      const charset = CharsetOptions(
+        length: 1,
+        groups: {CharGroup.upperCase, CharGroup.lowerCase, CharGroup.digits},
+        requiredCharacters: r'!@#$_',
+      );
+      expect(charset.minimumLength, 8);
+      expect(GeneratorOptions(charset: charset).isValid, isFalse);
+      expect(
+        () => generateSecret(GeneratorOptions(charset: charset)),
+        throwsA(isA<InvalidGeneratorOptions>()),
+      );
+      expect(charset.normalized.length, 8);
+      expect(
+        generateSecret(
+          GeneratorOptions(charset: charset.normalized),
+          random: random,
+        ),
+        hasLength(8),
+      );
+    },
+  );
+
+  test(
+    'caratteri espliciti sempre inclusi, anche esterni ai gruppi e simili',
+    () {
+      const options = GeneratorOptions(
+        charset: CharsetOptions(
+          length: 6,
+          groups: {CharGroup.digits},
+          requiredCharacters: 'I1!I1!',
+          excludeLookAlike: true,
+        ),
+      );
+      expect(options.charset.minimumLength, 4);
+      for (var i = 0; i < 100; i++) {
+        final value = generateSecret(options, random: random);
+        expect(value, hasLength(6));
+        for (final required in ['I', '1', '!']) {
+          expect(value, contains(required));
+        }
+        expect(value, isNot(contains('0')));
+      }
+    },
+  );
+
+  test('caratteri obbligatori Unicode non separati e duplicati eliminati', () {
+    const family = '👨‍👩‍👧‍👦';
+    final charset = const CharsetOptions(
+      length: 1,
+      requiredCharacters: '😀😀éé👨‍👩‍👧‍👦👨‍👩‍👧‍👦',
+    ).normalized;
+    expect(charset.distinctRequiredCharacters, ['😀', 'é', family]);
+    expect(charset.length, 3);
+    final value = generateSecret(
+      GeneratorOptions(charset: charset),
+      random: random,
+    );
+    expect(value, contains('😀'));
+    expect(value, contains('é'));
+    expect(value, contains(family));
+    expect(
+      GeneratorOptions.fromJson(GeneratorOptions(charset: charset).toJson())
+          .charset,
+      charset,
+    );
+  });
+
+  test(
+    'solo caratteri obbligatori: minimo, riempimento e nessun bit inventato',
+    () {
+      const options = GeneratorOptions(
+        charset: CharsetOptions(length: 5, requiredCharacters: r'!@#$_'),
+      );
+      expect(options.isValid, isTrue);
+      final value = generateSecret(options, random: random);
+      expect(value, hasLength(5));
+      expect(value.split('').toSet(), {'!', '@', '#', r'$', '_'});
+      expect(generationEntropyBits(options), 0);
+      expect(
+        generateSecret(
+          options.copyWith(charset: options.charset.copyWith(length: 12)),
+          random: random,
+        ),
+        hasLength(12),
+      );
+    },
+  );
+
+  test('caratteri espliciti non aggiungono entropia alle estrazioni', () {
+    const options = GeneratorOptions(
+      charset: CharsetOptions(
+        length: 6,
+        groups: {CharGroup.digits},
+        requiredCharacters: '!@',
+      ),
+    );
+    expect(generationEntropyBits(options), closeTo(4 * log(10) / ln2, 1e-9));
+  });
+
+  test(
+    'vecchi profili migrati: parentesi in speciali e gruppi singoli espliciti',
+    () {
+      final loaded = CharsetOptions.fromJson({
+        'length': 1,
+        'groups': ['brackets', 'minus', 'underline', 'space'],
+        'atLeastOneFromEachGroup': false,
+      });
+      expect(loaded.groups, {CharGroup.specials});
+      expect(loaded.requiredCharacters, '-_ ');
+      expect(loaded.minimumLength, 4);
+      expect(loaded.length, 4);
+      expect(loaded.atLeastOneFromEachGroup, isTrue);
+      for (final bracket in '[]{}()<>'.split('')) {
+        expect(CharGroup.specials.chars, contains(bracket));
+      }
+    },
+  );
+
+  test('caratteri obbligatori limitati a un insieme gestibile', () {
+    final charset = CharsetOptions(
+      length: 1,
+      requiredCharacters: String.fromCharCodes(
+        List.generate(300, (index) => 0x400 + index),
+      ),
+    ).normalized;
+    expect(
+      charset.distinctRequiredCharacters,
+      hasLength(CharsetOptions.maxRequiredCharacters),
+    );
+    expect(charset.length, CharsetOptions.maxRequiredCharacters);
+  });
+
+  test('controlli non stampabili scartati dai caratteri obbligatori', () {
+    expect(normalizeRequiredCharacters('a\n\t\u0000aa😀😀'), 'a😀');
+  });
+
+  test(
+    'lunghezze troppo grandi limitate e campo opzionale malformato ignorato',
+    () {
+      final loaded = CharsetOptions.fromJson({
+        'length': 999,
+        'groups': ['digits'],
+        'requiredCharacters': 42,
+      });
+      expect(loaded.length, CharsetOptions.maxLength);
+      expect(loaded.requiredCharacters, isEmpty);
+      expect(
+        generateSecret(GeneratorOptions(charset: loaded), random: random),
+        hasLength(CharsetOptions.maxLength),
+      );
+    },
+  );
+
   test('opzioni salvate e rilette in JSON', () {
     for (final options in generatorProfiles.values) {
       expect(GeneratorOptions.fromJson(options.toJson()), options);

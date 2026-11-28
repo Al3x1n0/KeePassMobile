@@ -1778,4 +1778,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get generatorProfileCombined => '5 title case words + 2 characters';
+
+  @override
+  String get generatorRequiredCharacters => 'Required characters';
+
+  @override
+  String get generatorRequiredCharactersHint =>
+      'Each distinct character is included, even if look-alike. The minimum adds groups and required characters.';
 }

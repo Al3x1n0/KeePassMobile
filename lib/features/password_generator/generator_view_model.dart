@@ -135,6 +135,7 @@ class GeneratorViewModel extends Notifier<GeneratorState> {
 
   /// Applica nuove opzioni, genera un nuovo valore e le ricorda.
   void update(GeneratorOptions options) {
+    options = options.normalized;
     _replace(_generate(options, state.customProfiles));
     ref
         .read(sharedPreferencesProvider)

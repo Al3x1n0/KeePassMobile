@@ -221,6 +221,27 @@ void main() {
         await tester.pumpAndSettle();
       }
 
+      final reactiveField = find.byKey(
+        const ValueKey('generator-required-characters'),
+      );
+      await reveal(reactiveField);
+      container
+          .read(provider.notifier)
+          .update(
+            options().copyWith(
+              charset: options().charset.copyWith(requiredCharacters: '!@#'),
+            ),
+          );
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(reactiveField).controller!.text, '!@#');
+      container
+          .read(provider.notifier)
+          .update(
+            options().copyWith(
+              charset: options().charset.copyWith(requiredCharacters: ''),
+            ),
+          );
+      await tester.pumpAndSettle();
       final decrease = find.byTooltip('${l10n.generatorLength} −');
       final increase = find.byTooltip('${l10n.generatorLength} +');
       await reveal(decrease);
@@ -232,10 +253,10 @@ void main() {
       expect(options().charset.length, 12);
       final slider = find.byType(Slider);
       await reveal(slider);
-      expect(tester.widget<Slider>(slider).min, 1);
-      tester.widget<Slider>(slider).onChanged!(1);
+      expect(tester.widget<Slider>(slider).min, 3);
+      tester.widget<Slider>(slider).onChanged!(3);
       await tester.pumpAndSettle();
-      expect(options().charset.length, 1);
+      expect(options().charset.length, 3);
       expect(
         tester
             .widget<IconButton>(
@@ -259,7 +280,7 @@ void main() {
       await tester.enterText(length20, '0');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      expect(options().charset.length, 1);
+      expect(options().charset.length, 3);
       await tester.enterText(length20, '999');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
@@ -268,7 +289,7 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       expect(find.widgetWithText(ChoiceChip, '12'), findsNothing);
-      expect(find.byType(FilterChip), findsNWidgets(4));
+      expect(find.byType(FilterChip), findsNWidgets(5));
       final sizes = [
         for (final element in find.byType(FilterChip).evaluate())
           tester.getSize(find.byWidget(element.widget)).width,
@@ -292,11 +313,38 @@ void main() {
             .onSelected,
         isNull,
       );
-      final advanced = find.byType(ExpansionTile);
-      await reveal(advanced);
-      await tester.tap(find.text(l10n.generatorAdvanced));
+      expect(find.byType(ExpansionTile), findsNothing);
+      expect(find.text(l10n.generatorAtLeastOne), findsNothing);
+      expect(find.byType(SwitchListTile), findsOneWidget);
+      final required = find.byKey(
+        const ValueKey('generator-required-characters'),
+      );
+      await reveal(length20);
+      await tester.enterText(length20, '1');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
-      expect(find.byType(SwitchListTile), findsNWidgets(2));
+      expect(options().charset.length, 1);
+      await reveal(required);
+      await tester.enterText(required, '!!😀😀');
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(required).controller!.text, '!😀');
+      expect(options().charset.minimumLength, 3);
+      expect(options().charset.length, 3);
+      expect(container.read(provider).value.characters, hasLength(3));
+      final extended = find.widgetWithText(FilterChip, '§©®');
+      await reveal(extended);
+      await tester.tap(extended);
+      await tester.pumpAndSettle();
+      expect(options().charset.minimumLength, 4);
+      expect(options().charset.length, 4);
+      expect(container.read(provider).value, contains('!'));
+      expect(container.read(provider).value, contains('😀'));
+      await tester.enterText(required, '');
+      await tester.pumpAndSettle();
+      await reveal(length20);
+      await tester.enterText(length20, '20');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
       await mode(l10n.generatorPassphrase);
       expect(options().charset.length, 0);
       expect(options().passphrase.wordCount, 7);
@@ -427,7 +475,7 @@ void main() {
               scrollable: scrollable,
             );
             await tester.pumpAndSettle();
-            expect(find.byType(FilterChip), findsNWidgets(4));
+            expect(find.byType(FilterChip), findsNWidgets(5));
           }
           expect(tester.takeException(), isNull);
         }

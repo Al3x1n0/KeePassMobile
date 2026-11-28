@@ -3241,6 +3241,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'5 title case words + 2 characters'**
   String get generatorProfileCombined;
+
+  /// No description provided for @generatorRequiredCharacters.
+  ///
+  /// In en, this message translates to:
+  /// **'Required characters'**
+  String get generatorRequiredCharacters;
+
+  /// No description provided for @generatorRequiredCharactersHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each distinct character is included, even if look-alike. The minimum adds groups and required characters.'**
+  String get generatorRequiredCharactersHint;
 }
 
 class _AppLocalizationsDelegate

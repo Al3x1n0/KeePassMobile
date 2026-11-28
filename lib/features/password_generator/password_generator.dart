@@ -7,11 +7,12 @@
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show StringCharacters;
 
 import 'wordlist.dart';
 
-/// Gruppi di caratteri del generatore, come PasswordGenerator.cs di
-/// Keepass2Android (stessi caratteri e stesso ordine).
+/// Gruppi del generatore: nomi storici conservati per leggere i profili.
+/// Gli speciali standard includono anche le parentesi.
 enum CharGroup {
   upperCase('ABCDEFGHIJKLMNOPQRSTUVWXYZ'),
   lowerCase('abcdefghijklmnopqrstuvwxyz'),
@@ -19,7 +20,7 @@ enum CharGroup {
   minus('-'),
   underline('_'),
   space(' '),
-  specials('!"#\$%&\'*+,./:;=?@\\^`'),
+  specials('!"#\$%&\'*+,./:;=?@\\^`[]{}()<>'),
   specialsExtended('§©®¢°±¹²³¼½×÷«âéïñù¡¿»¦Ø'),
   brackets('[]{}()<>');
 
@@ -41,13 +42,52 @@ class CharsetOptions {
     this.length = 0,
     this.groups = const {},
     this.excludeLookAlike = false,
-    this.atLeastOneFromEachGroup = false,
+    this.atLeastOneFromEachGroup = true,
+    this.requiredCharacters = '',
   });
 
   final int length;
   final Set<CharGroup> groups;
   final bool excludeLookAlike;
+  // Conservato nel JSON per la compatibilità con le opzioni precedenti.
   final bool atLeastOneFromEachGroup;
+
+  /// Insieme esplicito, deduplicato prima della generazione.
+  final String requiredCharacters;
+
+  static const maxRequiredCharacters = 128;
+  static const maxLength = 512;
+
+  List<String> get distinctRequiredCharacters =>
+      normalizeRequiredCharacters(requiredCharacters).characters.toList();
+
+  /// Un posto per gruppo più uno per ogni grafema obbligatorio distinto.
+  int get minimumLength =>
+      max(1, effectiveGroups.length + distinctRequiredCharacters.length);
+
+  /// Adegua gruppi storici e quantità alle regole correnti del generatore.
+  CharsetOptions get normalized {
+    final migratedGroups = {...groups};
+    final required = StringBuffer(requiredCharacters);
+    for (final group in [
+      CharGroup.minus,
+      CharGroup.underline,
+      CharGroup.space,
+    ]) {
+      if (migratedGroups.remove(group)) required.write(group.chars);
+    }
+    if (migratedGroups.remove(CharGroup.brackets)) {
+      migratedGroups.add(CharGroup.specials);
+    }
+    final canonical = copyWith(
+      groups: migratedGroups,
+      requiredCharacters: normalizeRequiredCharacters(required.toString()),
+      atLeastOneFromEachGroup: true,
+    );
+    return canonical.copyWith(
+      length: isEnabled ? length.clamp(canonical.minimumLength, maxLength) : 0,
+    );
+  }
 
   bool get isEnabled => length > 0;
 
@@ -66,19 +106,22 @@ class CharsetOptions {
     Set<CharGroup>? groups,
     bool? excludeLookAlike,
     bool? atLeastOneFromEachGroup,
+    String? requiredCharacters,
   }) => CharsetOptions(
     length: length ?? this.length,
     groups: groups ?? this.groups,
     excludeLookAlike: excludeLookAlike ?? this.excludeLookAlike,
     atLeastOneFromEachGroup:
         atLeastOneFromEachGroup ?? this.atLeastOneFromEachGroup,
+    requiredCharacters: requiredCharacters ?? this.requiredCharacters,
   );
 
   Map<String, Object> toJson() => {
     'length': length,
     'groups': [for (final g in groups) g.name],
     'excludeLookAlike': excludeLookAlike,
-    'atLeastOneFromEachGroup': atLeastOneFromEachGroup,
+    'atLeastOneFromEachGroup': true,
+    'requiredCharacters': distinctRequiredCharacters.join(),
   };
 
   static CharsetOptions fromJson(Map<String, Object?> json) => CharsetOptions(
@@ -88,14 +131,17 @@ class CharsetOptions {
         ...CharGroup.values.where((g) => g.name == name),
     },
     excludeLookAlike: json['excludeLookAlike'] == true,
-    atLeastOneFromEachGroup: json['atLeastOneFromEachGroup'] == true,
-  );
+    requiredCharacters: json['requiredCharacters'] is String
+        ? json['requiredCharacters'] as String
+        : '',
+  ).normalized;
 
   @override
   bool operator ==(Object other) =>
       other is CharsetOptions &&
       other.length == length &&
       setEquals(other.groups, groups) &&
+      other.requiredCharacters == requiredCharacters &&
       other.excludeLookAlike == excludeLookAlike &&
       other.atLeastOneFromEachGroup == atLeastOneFromEachGroup;
 
@@ -105,8 +151,18 @@ class CharsetOptions {
     Object.hashAllUnordered(groups),
     excludeLookAlike,
     atLeastOneFromEachGroup,
+    requiredCharacters,
   );
 }
+
+/// Elimina controlli non stampabili e duplicati, preservando i grafemi Unicode.
+String normalizeRequiredCharacters(String text) =>
+    String.fromCharCodes(text.runes)
+        .replaceAll(RegExp(r'[\u0000-\u001f\u007f-\u009f]'), '')
+        .characters
+        .toSet()
+        .take(CharsetOptions.maxRequiredCharacters)
+        .join();
 
 /// Opzioni della passphrase.
 @immutable
@@ -172,11 +228,16 @@ class GeneratorOptions {
   final CharsetOptions charset;
   final PassphraseOptions passphrase;
 
-  /// Almeno una parte attiva e, se attivi, i caratteri hanno un insieme non
-  /// vuoto.
+  /// Parte attiva e quantità sufficiente per gruppi e caratteri obbligatori.
   bool get isValid =>
       (charset.isEnabled || passphrase.isEnabled) &&
-      (!charset.isEnabled || charset.effectiveGroups.isNotEmpty);
+      (!charset.isEnabled ||
+          (charset.length >= charset.minimumLength &&
+              charset.length <= CharsetOptions.maxLength &&
+              (charset.effectiveGroups.isNotEmpty ||
+                  charset.distinctRequiredCharacters.isNotEmpty)));
+
+  GeneratorOptions get normalized => copyWith(charset: charset.normalized);
 
   GeneratorOptions copyWith({
     CharsetOptions? charset,
@@ -229,7 +290,6 @@ const generatorProfiles = <String, GeneratorOptions>{
         CharGroup.lowerCase,
         CharGroup.digits,
         CharGroup.specials,
-        CharGroup.brackets,
       },
       excludeLookAlike: true,
       atLeastOneFromEachGroup: true,
@@ -238,7 +298,14 @@ const generatorProfiles = <String, GeneratorOptions>{
   'Password64': GeneratorOptions(
     charset: CharsetOptions(
       length: 64,
-      groups: {...CharGroup.values},
+      groups: {
+        CharGroup.upperCase,
+        CharGroup.lowerCase,
+        CharGroup.digits,
+        CharGroup.specials,
+        CharGroup.specialsExtended,
+      },
+      requiredCharacters: '-_ ',
       atLeastOneFromEachGroup: true,
     ),
   ),
@@ -268,8 +335,8 @@ final class InvalidGeneratorOptions implements Exception {
   const InvalidGeneratorOptions();
 }
 
-/// Genera un valore come PasswordGenerator.GeneratePassword di
-/// Keepass2Android, con un generatore crittografico e indici senza bias.
+/// Genera una password o passphrase con casualità crittografica e indici
+/// senza bias, garantendo gruppi e caratteri obbligatori.
 String generateSecret(GeneratorOptions options, {Random? random}) {
   if (!options.isValid) throw const InvalidGeneratorOptions();
   final rng = random ?? Random.secure();
@@ -295,22 +362,21 @@ String generateSecret(GeneratorOptions options, {Random? random}) {
   final charset = options.charset;
   if (charset.isEnabled) {
     final groups = charset.effectiveGroups;
-    final all = groups.join();
+    final required = charset.distinctRequiredCharacters;
+    final all = groups.isEmpty ? required : groups.join().characters.toList();
     final chars = <String>[
-      if (charset.atLeastOneFromEachGroup)
-        for (final g in groups) g[rng.nextInt(g.length)],
+      ...required,
+      for (final group in groups) group[rng.nextInt(group.length)],
     ];
     while (chars.length < charset.length) {
       chars.add(all[rng.nextInt(all.length)]);
     }
-    if (charset.atLeastOneFromEachGroup) {
-      // Fisher-Yates: i caratteri obbligatori non restano in testa.
-      for (var i = chars.length - 1; i >= 1; i--) {
-        final j = rng.nextInt(i + 1);
-        final tmp = chars[i];
-        chars[i] = chars[j];
-        chars[j] = tmp;
-      }
+    // Fisher-Yates: né i gruppi né i caratteri espliciti hanno posizioni fisse.
+    for (var i = chars.length - 1; i >= 1; i--) {
+      final j = rng.nextInt(i + 1);
+      final tmp = chars[i];
+      chars[i] = chars[j];
+      chars[j] = tmp;
     }
     out.write(chars.join());
   }
@@ -318,9 +384,9 @@ String generateSecret(GeneratorOptions options, {Random? random}) {
 }
 
 /// Entropia del processo di generazione in bit (non del singolo valore):
-/// ogni parola vale log2(7776), ogni carattere log2(dimensione
-/// dell'insieme). Con "almeno uno per gruppo" i caratteri obbligatori valgono
-/// log2 della dimensione del proprio gruppo.
+/// Le parole e le estrazioni casuali contribuiscono ai bit; i caratteri
+/// espliciti sono noti e non aggiungono entropia. Si ignora conservativamente
+/// il contributo del mescolamento.
 double generationEntropyBits(GeneratorOptions options) {
   if (!options.isValid) return 0;
   double log2(num x) => log(x) / ln2;
@@ -331,16 +397,15 @@ double generationEntropyBits(GeneratorOptions options) {
   final charset = options.charset;
   if (charset.isEnabled) {
     final groups = charset.effectiveGroups;
-    final all = groups.join().length;
-    var free = charset.length;
-    if (charset.atLeastOneFromEachGroup) {
-      for (final g in groups) {
-        bits += log2(g.length);
-      }
-      free -= groups.length;
+    final all = groups.isEmpty
+        ? charset.distinctRequiredCharacters.length
+        : groups.join().characters.length;
+    var free = charset.length - charset.distinctRequiredCharacters.length;
+    for (final group in groups) {
+      bits += log2(group.length);
     }
+    free -= groups.length;
     if (free > 0) bits += free * log2(all);
   }
   return bits;
 }
-

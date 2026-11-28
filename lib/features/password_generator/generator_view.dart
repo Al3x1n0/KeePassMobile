@@ -36,6 +36,7 @@ enum _GeneratorMode { password, passphrase, combined }
 
 class _GeneratorViewState extends ConsumerState<GeneratorView> {
   late final TextEditingController _separator;
+  late final TextEditingController _required;
   late CharsetOptions _lastCharset;
   late PassphraseOptions _lastPassphrase;
 
@@ -43,13 +44,16 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
   void initState() {
     super.initState();
     _separator = TextEditingController();
+    _required = TextEditingController();
     _remember(ref.read(_provider).options);
   }
 
   void _remember(GeneratorOptions options) {
     _lastCharset = options.charset.copyWith(
       length: options.charset.isEnabled ? options.charset.length : 12,
-      groups: options.charset.groups.isEmpty
+      groups:
+          options.charset.groups.isEmpty &&
+              options.charset.distinctRequiredCharacters.isEmpty
           ? defaultGeneratorOptions.charset.groups
           : options.charset.groups,
     );
@@ -59,6 +63,16 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
           : 7,
     );
     _separator.text = options.passphrase.separator;
+    _required.text = options.charset.requiredCharacters;
+  }
+
+  void _syncText(TextEditingController controller, String text) {
+    if (controller.text != text && controller.value.composing.isCollapsed) {
+      controller.value = TextEditingValue(
+        text: text,
+        selection: TextSelection.collapsed(offset: text.length),
+      );
+    }
   }
 
   _GeneratorMode _mode(GeneratorOptions options) => options.charset.isEnabled
@@ -70,11 +84,13 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
   void _changeMode(_GeneratorMode mode) {
     final options = _options;
     if (options.charset.isEnabled &&
-        options.charset.effectiveGroups.isNotEmpty) {
+        (options.charset.effectiveGroups.isNotEmpty ||
+            options.charset.distinctRequiredCharacters.isNotEmpty)) {
       _lastCharset = options.charset;
     }
     if (options.passphrase.isEnabled) _lastPassphrase = options.passphrase;
     _separator.text = _lastPassphrase.separator;
+    _required.text = _lastCharset.requiredCharacters;
     _viewModel.update(
       GeneratorOptions(
         charset: _lastCharset.copyWith(
@@ -92,6 +108,7 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
   @override
   void dispose() {
     _separator.dispose();
+    _required.dispose();
     super.dispose();
   }
 
@@ -140,8 +157,14 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
     );
   }
 
-  void _updateCharset(CharsetOptions charset) =>
-      _viewModel.update(_options.copyWith(charset: charset));
+  void _updateCharset(CharsetOptions charset) {
+    if (charset.groups.isEmpty && charset.distinctRequiredCharacters.isEmpty) {
+      charset = charset.copyWith(
+        groups: defaultGeneratorOptions.charset.groups,
+      );
+    }
+    _viewModel.update(_options.copyWith(charset: charset));
+  }
 
   void _updatePassphrase(PassphraseOptions passphrase) =>
       _viewModel.update(_options.copyWith(passphrase: passphrase));
@@ -149,7 +172,9 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
   void _toggleGroup(CharGroup group, bool selected) {
     final groups = {..._options.charset.groups};
     selected ? groups.add(group) : groups.remove(group);
-    if (groups.isEmpty) return;
+    if (groups.isEmpty && _options.charset.distinctRequiredCharacters.isEmpty) {
+      return;
+    }
     _updateCharset(_options.charset.copyWith(groups: groups));
   }
 
@@ -171,6 +196,10 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(_provider.select((state) => state.options), (_, next) {
+      _syncText(_required, next.charset.requiredCharacters);
+      _syncText(_separator, next.passphrase.separator);
+    });
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final state = ref.watch(_provider);
@@ -249,7 +278,7 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
                             state.isValid
                                 ? TextSpan(
                                     children: [
-                                      for (final char in state.value.split(''))
+                                      for (final char in state.value.characters)
                                         TextSpan(
                                           text: char,
                                           style: theme.textTheme.titleMedium
@@ -447,69 +476,66 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
                 _QuantityControl(
                   label: l10n.generatorLength,
                   value: charset.length,
+                  minimum: charset.minimumLength,
                   maximum: AppLimits.generatedLength,
                   onChanged: (value) =>
                       _updateCharset(charset.copyWith(length: value)),
                 ),
-                _equalChips(['A-Z', 'a-z', '0-9', '!@#'], (index, label) {
+                _equalChips(['A-Z', 'a-z', '0-9', '!@#', '§©®'], (
+                  index,
+                  label,
+                ) {
                   final group = [
                     CharGroup.upperCase,
                     CharGroup.lowerCase,
                     CharGroup.digits,
                     CharGroup.specials,
+                    CharGroup.specialsExtended,
                   ][index];
                   return FilterChip(
                     showCheckmark: false,
-                    tooltip: _groupLabel(l10n, group),
+                    tooltip:
+                        group == CharGroup.specials ||
+                            group == CharGroup.specialsExtended
+                        ? '${_groupLabel(l10n, group)} (${group.chars})'
+                        : _groupLabel(l10n, group),
                     label: label,
                     selected: charset.groups.contains(group),
                     onSelected:
                         charset.groups.length == 1 &&
+                            charset.distinctRequiredCharacters.isEmpty &&
                             charset.groups.contains(group)
                         ? null
                         : (selected) => _toggleGroup(group, selected),
                   );
                 }),
-                ExpansionTile(
-                  title: Text(l10n.generatorAdvanced),
-                  children: [
-                    for (final group in [
-                      CharGroup.minus,
-                      CharGroup.underline,
-                      CharGroup.space,
-                      CharGroup.brackets,
-                      CharGroup.specialsExtended,
-                    ])
-                      CheckboxListTile(
-                        title: Text(_groupLabel(l10n, group)),
-                        subtitle: group == CharGroup.space
-                            ? null
-                            : Text(group.chars),
-                        value: charset.groups.contains(group),
-                        onChanged:
-                            charset.groups.length == 1 &&
-                                charset.groups.contains(group)
-                            ? null
-                            : (selected) =>
-                                  _toggleGroup(group, selected ?? false),
-                      ),
-                    SwitchListTile(
-                      title: Text(
-                        l10n.generatorExcludeLookAlike(lookAlikeChars),
-                      ),
-                      value: charset.excludeLookAlike,
-                      onChanged: (value) => _updateCharset(
-                        charset.copyWith(excludeLookAlike: value),
-                      ),
-                    ),
-                    SwitchListTile(
-                      title: Text(l10n.generatorAtLeastOne),
-                      value: charset.atLeastOneFromEachGroup,
-                      onChanged: (value) => _updateCharset(
-                        charset.copyWith(atLeastOneFromEachGroup: value),
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: AppSpacing.m),
+                Text(
+                  l10n.generatorRequiredCharacters,
+                  style: theme.textTheme.titleSmall,
+                ),
+                TextField(
+                  key: const ValueKey('generator-required-characters'),
+                  controller: _required,
+                  enableIMEPersonalizedLearning: false,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  inputFormatters: [const _DistinctCharactersFormatter()],
+                  decoration: InputDecoration(
+                    hintText: l10n.generatorRequiredCharacters,
+                    helperText: l10n.generatorRequiredCharactersHint,
+                    helperMaxLines: 8,
+                  ),
+                  onChanged: (text) => _updateCharset(
+                    charset.copyWith(requiredCharacters: text),
+                  ),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.generatorExcludeLookAlike(lookAlikeChars)),
+                  value: charset.excludeLookAlike,
+                  onChanged: (value) =>
+                      _updateCharset(charset.copyWith(excludeLookAlike: value)),
                 ),
               ]),
           ],
@@ -607,16 +633,36 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
       };
 }
 
+class _DistinctCharactersFormatter extends TextInputFormatter {
+  const _DistinctCharactersFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    if (!newValue.composing.isCollapsed) return newValue;
+    final text = normalizeRequiredCharacters(newValue.text);
+    if (text == newValue.text) return newValue;
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
+
 class _QuantityControl extends StatefulWidget {
   const _QuantityControl({
     required this.label,
     required this.value,
     required this.maximum,
+    this.minimum = 1,
     required this.onChanged,
   });
   final String label;
   final int value;
   final int maximum;
+  final int minimum;
   final ValueChanged<int> onChanged;
 
   @override
@@ -640,7 +686,7 @@ class _QuantityControlState extends State<_QuantityControl> {
 
   void _commit() {
     final value = (int.tryParse(_controller.text) ?? widget.value).clamp(
-      1,
+      widget.minimum,
       widget.maximum,
     );
     _controller.text = '$value';
@@ -674,7 +720,7 @@ class _QuantityControlState extends State<_QuantityControl> {
           IconButton(
             tooltip: '${widget.label} −',
             icon: const Icon(Icons.remove),
-            onPressed: widget.value > 1
+            onPressed: widget.value > widget.minimum
                 ? () => widget.onChanged(widget.value - 1)
                 : null,
           ),
@@ -704,7 +750,9 @@ class _QuantityControlState extends State<_QuantityControl> {
                 ),
                 onChanged: (text) {
                   final value = int.tryParse(text);
-                  if (value != null && value >= 1 && value <= widget.maximum) {
+                  if (value != null &&
+                      value >= widget.minimum &&
+                      value <= widget.maximum) {
                     widget.onChanged(value);
                   }
                 },
@@ -726,11 +774,11 @@ class _QuantityControlState extends State<_QuantityControl> {
         ],
       ),
       Slider(
-        min: 1,
+        min: widget.minimum.toDouble(),
         max: widget.maximum.toDouble(),
-        divisions: widget.maximum - 1,
+        divisions: widget.maximum - widget.minimum,
         label: '${widget.value}',
-        value: widget.value.clamp(1, widget.maximum).toDouble(),
+        value: widget.value.clamp(widget.minimum, widget.maximum).toDouble(),
         semanticFormatterCallback: (value) =>
             '${widget.label}: ${value.round()}',
         onChanged: (value) => widget.onChanged(value.round()),

@@ -1790,4 +1790,11 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get generatorProfileCombined =>
       '5 parole con iniziali maiuscole + 2 caratteri';
+
+  @override
+  String get generatorRequiredCharacters => 'Caratteri obbligatori';
+
+  @override
+  String get generatorRequiredCharactersHint =>
+      'Ogni carattere distinto sarà incluso, anche se simile. Il minimo somma gruppi e caratteri obbligatori.';
 }

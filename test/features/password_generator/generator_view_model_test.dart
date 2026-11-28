@@ -68,6 +68,35 @@ void main() {
     expect(saved.contains(firstValue), isFalse);
   });
 
+  test('minimo e caratteri obbligatori conservati nelle ultime opzioni e nei profili', () async {
+    final container = await newTestContainer();
+    container.listen(generatorViewModelProvider, (_, _) {});
+    final viewModel = container.read(generatorViewModelProvider.notifier);
+    viewModel.update(
+      const GeneratorOptions(
+        charset: CharsetOptions(
+          length: 1,
+          groups: {CharGroup.digits, CharGroup.lowerCase},
+          requiredCharacters: '!?!?',
+        ),
+      ),
+    );
+    final options = container.read(generatorViewModelProvider).options;
+    expect(options.charset.length, 4);
+    expect(options.charset.requiredCharacters, '!?');
+    expect(container.read(generatorViewModelProvider).value, hasLength(4));
+    expect(viewModel.saveProfile('Synthetic required characters'), isTrue);
+    viewModel.applyProfile('Simple12');
+    viewModel.applyProfile('Synthetic required characters');
+    expect(container.read(generatorViewModelProvider).options, options);
+    container.invalidate(generatorViewModelProvider);
+    final restored = container.read(generatorViewModelProvider);
+    expect(restored.options, options);
+    expect(restored.customProfiles['Synthetic required characters'], options);
+    expect(restored.value, contains('!'));
+    expect(restored.value, contains('?'));
+  });
+
   test('opzioni non valide: nessun valore', () async {
     final container = await newTestContainer();
     container.listen(generatorViewModelProvider, (_, _) {});
