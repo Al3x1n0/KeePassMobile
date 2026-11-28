@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:keepass_mobile/features/autofill/autofill_channel.dart';
 import 'package:keepass_mobile/shared/ui/url_opener.dart';
 import 'package:keepass_mobile/shared/settings/app_locale.dart';
 
@@ -91,6 +93,133 @@ void main() {
     }
     return result;
   }
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('ordine e nota schermo spento su $platform', (tester) async {
+      // given
+      debugDefaultTargetPlatformOverride = platform;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      viewport(tester, const Size(800, 4000));
+      final scope = await newTestContainer(
+        overrides: [
+          autofillServiceStatusProvider.overrideWith(
+            (ref) async => AutofillServiceStatus(
+              supported: platform == TargetPlatform.android,
+              enabled: false,
+            ),
+          ),
+        ],
+      );
+      final l10n = lookupAppLocalizations(const Locale('en'));
+      await tester.pumpWidget(app(scope));
+      await tester.pumpAndSettle();
+
+      // then
+      final lock = tester.widget<SwitchListTile>(
+        find.widgetWithText(SwitchListTile, l10n.settingsLockOnScreenOff),
+      );
+      expect(
+        lock.subtitle,
+        platform == TargetPlatform.iOS ? isA<Text>() : isNull,
+      );
+      expect(
+        find.text(l10n.settingsLockOnScreenOffHint),
+        platform == TargetPlatform.iOS ? findsOneWidget : findsNothing,
+      );
+      final orders = {
+        'security': [
+          l10n.settingsLockTimeout,
+          l10n.settingsLockInBackground,
+          l10n.settingsLockOnScreenOff,
+          l10n.settingsClipboardTimeout,
+          l10n.settingsSecureScreen,
+          if (platform == TargetPlatform.android) ...[
+            l10n.settingsOpenNotification,
+            l10n.settingsAutofill,
+          ],
+          l10n.settingsExpireTan,
+        ],
+        'display': [
+          l10n.settingsTheme,
+          l10n.settingsLanguage,
+          l10n.settingsListTextSize,
+          l10n.settingsMaskPassword,
+          l10n.settingsMaskTotp,
+          l10n.settingsShowUserName,
+          l10n.settingsShowGroupNameInSearch,
+          l10n.settingsShowGroupInEntry,
+          l10n.recentPasswordsTitle,
+          l10n.settingsRecentPasswordLimit,
+        ],
+        'files': [
+          l10n.settingsRememberRecentFiles,
+          l10n.settingsRememberKeyFile,
+          l10n.settingsRemoteCache,
+          l10n.settingsRemoteCacheClear,
+        ],
+        'about': [
+          l10n.settingsPrivacyPolicy,
+          l10n.settingsSourceCode,
+          MaterialLocalizations.of(tester.element(find.byType(SettingsView)))
+              .licensesPageTitle,
+          l10n.settingsAppVersion,
+        ],
+      };
+      for (final entry in orders.entries) {
+        final section = find.byKey(ValueKey('settings-${entry.key}'));
+        final labels = tester
+            .widgetList<Text>(
+              find.descendant(of: section, matching: find.byType(Text)),
+            )
+            .map((text) => text.data)
+            .where((label) => entry.value.contains(label))
+            .toList();
+        expect(labels, entry.value, reason: entry.key);
+      }
+    });
+  }
+
+  testWidgets('limite password recenti disabilitato e riabilitato dal toggle', (
+    tester,
+  ) async {
+    // given
+    viewport(tester, const Size(800, 4000));
+    final scope = await container();
+    final l10n = lookupAppLocalizations(const Locale('en'));
+    await tester.pumpWidget(app(scope));
+    await tester.pumpAndSettle();
+    final toggle = find.widgetWithText(
+      SwitchListTile,
+      l10n.recentPasswordsTitle,
+    );
+    final limit = find.widgetWithText(
+      ListTile,
+      l10n.settingsRecentPasswordLimit,
+    );
+
+    // when / then
+    for (final enabled in [false, true]) {
+      if (scope.read(settingsViewModelProvider).showRecentPasswords !=
+          enabled) {
+        await tester.tap(toggle);
+        await tester.pumpAndSettle();
+      }
+      final tile = tester.widget<ListTile>(limit);
+      expect(tile.enabled, enabled);
+      expect(tile.onTap, enabled ? isNotNull : isNull);
+      await tester.tap(limit);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(l10n.settingsRecentPasswordLimit),
+        enabled ? findsNWidgets(2) : findsOneWidget,
+      );
+      if (enabled) {
+        await tester.tap(find.text('15').last);
+        await tester.pumpAndSettle();
+        expect(scope.read(settingsViewModelProvider).recentPasswordLimit, 15);
+      }
+    }
+  });
 
   for (final locale in [const Locale('it'), const Locale('en')]) {
     for (final result in [true, false]) {
@@ -293,10 +422,10 @@ void main() {
           );
           final contents = {
             if (databaseOpen) l10n.settingsDatabase: l10n.dbSettingsTitle,
-            l10n.settingsSecurity: l10n.settingsClipboardTimeout,
-            l10n.settingsDisplay: l10n.settingsMaskPassword,
+            l10n.settingsSecurity: l10n.settingsLockTimeout,
+            l10n.settingsDisplay: l10n.settingsTheme,
             l10n.settingsFiles: l10n.settingsRememberRecentFiles,
-            l10n.settingsAbout: l10n.settingsAppVersion,
+            l10n.settingsAbout: l10n.settingsPrivacyPolicy,
           };
           for (final entry in contents.entries) {
             expect(
@@ -351,8 +480,8 @@ void main() {
             findsOneWidget,
           );
           expect(
-            tester.getTopLeft(find.text(licenses)).dy,
-            lessThan(tester.getTopLeft(sourceTile).dy),
+            tester.getTopLeft(sourceTile).dy,
+            lessThan(tester.getTopLeft(find.text(licenses)).dy),
           );
           expect(
             tester.getTopLeft(sourceTile).dy,
@@ -380,8 +509,8 @@ void main() {
             findsOneWidget,
           );
           expect(
-            tester.getTopLeft(sourceTile).dy,
-            lessThan(tester.getTopLeft(privacyTile).dy),
+            tester.getTopLeft(privacyTile).dy,
+            lessThan(tester.getTopLeft(sourceTile).dy),
           );
           expect(
             tester.getTopLeft(privacyTile).dy,

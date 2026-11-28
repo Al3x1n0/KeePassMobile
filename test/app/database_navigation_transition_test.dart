@@ -225,6 +225,8 @@ void main() {
         await tester.pumpAndSettle();
 
         if (withSheet) {
+          await tester.ensureVisible(find.text(l10n.settingsClipboardTimeout));
+          await tester.pumpAndSettle();
           await tester.tap(find.text(l10n.settingsClipboardTimeout));
           await tester.pumpAndSettle();
           expect(_bar().hitTestable(), findsNothing);

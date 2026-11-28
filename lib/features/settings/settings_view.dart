@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -118,30 +119,6 @@ class SettingsView extends ConsumerWidget {
               title: l10n.settingsSecurity,
               children: [
                 _SelectionTile(
-                  title: l10n.settingsClipboardTimeout,
-                  value: l10n.settingsSeconds(
-                    settings.clipboardTimeout.inSeconds,
-                  ),
-                  onTap: () async {
-                    final duration = await showSelectionSheet<Duration>(
-                      context: context,
-                      title: l10n.settingsClipboardTimeout,
-                      selected: settings.clipboardTimeout,
-                      options: {
-                        for (final d in AppSettings.clipboardTimeouts)
-                          d: l10n.settingsSeconds(d.inSeconds),
-                      },
-                    );
-                    if (context.mounted && duration != null) {
-                      update(
-                        ref
-                            .read(settingsViewModelProvider)
-                            .copyWith(clipboardTimeout: duration),
-                      );
-                    }
-                  },
-                ),
-                _SelectionTile(
                   title: l10n.settingsLockTimeout,
                   value: _lockLabel(l10n, settings.lockTimeout),
                   onTap: () async {
@@ -176,10 +153,42 @@ class SettingsView extends ConsumerWidget {
                 ),
                 SwitchListTile(
                   title: Text(l10n.settingsLockOnScreenOff),
-                  subtitle: Text(l10n.settingsLockOnScreenOffHint),
+                  subtitle: defaultTargetPlatform == TargetPlatform.iOS
+                      ? Text(l10n.settingsLockOnScreenOffHint)
+                      : null,
                   value: settings.lockOnScreenOff,
                   onChanged: (v) =>
                       update(settings.copyWith(lockOnScreenOff: v)),
+                ),
+                _SelectionTile(
+                  title: l10n.settingsClipboardTimeout,
+                  value: l10n.settingsSeconds(
+                    settings.clipboardTimeout.inSeconds,
+                  ),
+                  onTap: () async {
+                    final duration = await showSelectionSheet<Duration>(
+                      context: context,
+                      title: l10n.settingsClipboardTimeout,
+                      selected: settings.clipboardTimeout,
+                      options: {
+                        for (final d in AppSettings.clipboardTimeouts)
+                          d: l10n.settingsSeconds(d.inSeconds),
+                      },
+                    );
+                    if (context.mounted && duration != null) {
+                      update(
+                        ref
+                            .read(settingsViewModelProvider)
+                            .copyWith(clipboardTimeout: duration),
+                      );
+                    }
+                  },
+                ),
+                SwitchListTile(
+                  title: Text(l10n.settingsSecureScreen),
+                  subtitle: Text(l10n.settingsSecureScreenHint),
+                  value: settings.secureScreen,
+                  onChanged: (v) => update(settings.copyWith(secureScreen: v)),
                 ),
                 if (ref.watch(appSecurityProvider).supportsOpenNotification)
                   SwitchListTile(
@@ -190,12 +199,6 @@ class SettingsView extends ConsumerWidget {
                         update(settings.copyWith(openNotification: v)),
                   ),
                 const _AutofillTile(),
-                SwitchListTile(
-                  title: Text(l10n.settingsSecureScreen),
-                  subtitle: Text(l10n.settingsSecureScreenHint),
-                  value: settings.secureScreen,
-                  onChanged: (v) => update(settings.copyWith(secureScreen: v)),
-                ),
                 SwitchListTile(
                   title: Text(l10n.settingsExpireTan),
                   subtitle: Text(l10n.settingsExpireTanHint),
@@ -209,6 +212,89 @@ class SettingsView extends ConsumerWidget {
               key: const ValueKey('settings-display'),
               title: l10n.settingsDisplay,
               children: [
+                _SelectionTile(
+                  title: l10n.settingsTheme,
+                  value: switch (settings.themeMode) {
+                    ThemeMode.system => l10n.settingsThemeSystem,
+                    ThemeMode.light => l10n.settingsThemeLight,
+                    ThemeMode.dark => l10n.settingsThemeDark,
+                  },
+                  onTap: () async {
+                    final mode = await showSelectionSheet<ThemeMode>(
+                      context: context,
+                      title: l10n.settingsTheme,
+                      selected: settings.themeMode,
+                      options: {
+                        ThemeMode.system: l10n.settingsThemeSystem,
+                        ThemeMode.light: l10n.settingsThemeLight,
+                        ThemeMode.dark: l10n.settingsThemeDark,
+                      },
+                    );
+                    if (context.mounted && mode != null) {
+                      ref
+                          .read(settingsViewModelProvider.notifier)
+                          .update(
+                            ref
+                                .read(settingsViewModelProvider)
+                                .copyWith(themeMode: mode),
+                          );
+                    }
+                  },
+                ),
+                _SelectionTile(
+                  title: l10n.settingsLanguage,
+                  value: settings.languageCode == 'it'
+                      ? 'Italiano'
+                      : settings.languageCode == 'en'
+                      ? 'English'
+                      : l10n.settingsLanguageSystem,
+                  onTap: () async {
+                    final language = await showSelectionSheet<String>(
+                      context: context,
+                      title: l10n.settingsLanguage,
+                      selected: settings.languageCode ?? 'system',
+                      options: {
+                        'system': l10n.settingsLanguageSystem,
+                        'it': 'Italiano',
+                        'en': 'English',
+                      },
+                    );
+                    if (context.mounted && language != null) {
+                      update(
+                        ref
+                            .read(settingsViewModelProvider)
+                            .copyWith(
+                              languageCode: language == 'system'
+                                  ? null
+                                  : language,
+                            ),
+                      );
+                    }
+                  },
+                ),
+                _SelectionTile(
+                  title: l10n.settingsListTextSize,
+                  value: switch (settings.listTextSize) {
+                    15 => l10n.settingsSizeSmall,
+                    28 => l10n.settingsSizeLarge,
+                    _ => l10n.settingsSizeMedium,
+                  },
+                  onTap: () async {
+                    final size = await showSelectionSheet<int>(
+                      context: context,
+                      title: l10n.settingsListTextSize,
+                      selected: settings.listTextSize,
+                      options: {
+                        15: l10n.settingsSizeSmall,
+                        20: l10n.settingsSizeMedium,
+                        28: l10n.settingsSizeLarge,
+                      },
+                    );
+                    if (context.mounted && size != null) {
+                      update(settings.copyWith(listTextSize: size));
+                    }
+                  },
+                ),
                 SwitchListTile(
                   title: Text(l10n.settingsMaskPassword),
                   value: settings.maskPassword,
@@ -246,6 +332,7 @@ class SettingsView extends ConsumerWidget {
                 ),
                 _SelectionTile(
                   title: l10n.settingsRecentPasswordLimit,
+                  enabled: settings.showRecentPasswords,
                   value: settings.recentPasswordLimit.toString(),
                   onTap: () async {
                     final limit = await showSelectionSheet<int>(
@@ -266,103 +353,12 @@ class SettingsView extends ConsumerWidget {
                     }
                   },
                 ),
-                _SelectionTile(
-                  title: l10n.settingsListTextSize,
-                  value: switch (settings.listTextSize) {
-                    15 => l10n.settingsSizeSmall,
-                    28 => l10n.settingsSizeLarge,
-                    _ => l10n.settingsSizeMedium,
-                  },
-                  onTap: () async {
-                    final size = await showSelectionSheet<int>(
-                      context: context,
-                      title: l10n.settingsListTextSize,
-                      selected: settings.listTextSize,
-                      options: {
-                        15: l10n.settingsSizeSmall,
-                        20: l10n.settingsSizeMedium,
-                        28: l10n.settingsSizeLarge,
-                      },
-                    );
-                    if (context.mounted && size != null) {
-                      update(settings.copyWith(listTextSize: size));
-                    }
-                  },
-                ),
-                _SelectionTile(
-                  title: l10n.settingsLanguage,
-                  value: settings.languageCode == 'it'
-                      ? 'Italiano'
-                      : settings.languageCode == 'en'
-                      ? 'English'
-                      : l10n.settingsLanguageSystem,
-                  onTap: () async {
-                    final language = await showSelectionSheet<String>(
-                      context: context,
-                      title: l10n.settingsLanguage,
-                      selected: settings.languageCode ?? 'system',
-                      options: {
-                        'system': l10n.settingsLanguageSystem,
-                        'it': 'Italiano',
-                        'en': 'English',
-                      },
-                    );
-                    if (context.mounted && language != null) {
-                      update(
-                        ref
-                            .read(settingsViewModelProvider)
-                            .copyWith(
-                              languageCode: language == 'system'
-                                  ? null
-                                  : language,
-                            ),
-                      );
-                    }
-                  },
-                ),
-                _SelectionTile(
-                  title: l10n.settingsTheme,
-                  value: switch (settings.themeMode) {
-                    ThemeMode.system => l10n.settingsThemeSystem,
-                    ThemeMode.light => l10n.settingsThemeLight,
-                    ThemeMode.dark => l10n.settingsThemeDark,
-                  },
-                  onTap: () async {
-                    final mode = await showSelectionSheet<ThemeMode>(
-                      context: context,
-                      title: l10n.settingsTheme,
-                      selected: settings.themeMode,
-                      options: {
-                        ThemeMode.system: l10n.settingsThemeSystem,
-                        ThemeMode.light: l10n.settingsThemeLight,
-                        ThemeMode.dark: l10n.settingsThemeDark,
-                      },
-                    );
-                    if (context.mounted && mode != null) {
-                      ref
-                          .read(settingsViewModelProvider.notifier)
-                          .update(
-                            ref
-                                .read(settingsViewModelProvider)
-                                .copyWith(themeMode: mode),
-                          );
-                    }
-                  },
-                ),
               ],
             ),
             ExpandableSection(
               key: const ValueKey('settings-files'),
               title: l10n.settingsFiles,
               children: [
-                SwitchListTile(
-                  title: Text(l10n.settingsRemoteCache),
-                  subtitle: Text(l10n.settingsRemoteCacheHint),
-                  value: settings.cacheRemoteFiles,
-                  onChanged: (v) =>
-                      update(settings.copyWith(cacheRemoteFiles: v)),
-                ),
-                const _RemoteCacheClearTile(),
                 SwitchListTile(
                   title: Text(l10n.settingsRememberRecentFiles),
                   value: settings.rememberRecentFiles,
@@ -391,7 +387,6 @@ class SettingsView extends ConsumerWidget {
                     }
                   },
                 ),
-                // Il file chiave si ricorda solo insieme al database.
                 SwitchListTile(
                   title: Text(l10n.settingsRememberKeyFile),
                   value:
@@ -400,6 +395,14 @@ class SettingsView extends ConsumerWidget {
                       ? (v) => update(settings.copyWith(rememberKeyFile: v))
                       : null,
                 ),
+                SwitchListTile(
+                  title: Text(l10n.settingsRemoteCache),
+                  subtitle: Text(l10n.settingsRemoteCacheHint),
+                  value: settings.cacheRemoteFiles,
+                  onChanged: (v) =>
+                      update(settings.copyWith(cacheRemoteFiles: v)),
+                ),
+                const _RemoteCacheClearTile(),
               ],
             ),
             ExpandableSection(
@@ -407,17 +410,21 @@ class SettingsView extends ConsumerWidget {
               title: l10n.settingsAbout,
               children: [
                 ListTile(
-                  title: Text(
-                    MaterialLocalizations.of(context).licensesPageTitle,
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    registerBundledLicenses();
-                    showLicensePage(
-                      context: context,
-                      applicationName: 'KeePassMobile',
-                      useRootNavigator: true,
-                    );
+                  title: Text(l10n.settingsPrivacyPolicy),
+                  trailing: const Icon(Icons.open_in_new),
+                  onTap: () async {
+                    final opened = await ref
+                        .read(urlOpenerProvider)
+                        .open(
+                          Uri.parse(
+                            'https://al3x1n0.github.io/KeePassMobile/privacy/',
+                          ),
+                        );
+                    if (!opened && context.mounted) {
+                      ScaffoldMessenger.of(context).showAppSnackBar(
+                        SnackBar(content: Text(l10n.entryUrlNoApp)),
+                      );
+                    }
                   },
                 ),
                 ListTile(
@@ -438,21 +445,17 @@ class SettingsView extends ConsumerWidget {
                   },
                 ),
                 ListTile(
-                  title: Text(l10n.settingsPrivacyPolicy),
-                  trailing: const Icon(Icons.open_in_new),
-                  onTap: () async {
-                    final opened = await ref
-                        .read(urlOpenerProvider)
-                        .open(
-                          Uri.parse(
-                            'https://al3x1n0.github.io/KeePassMobile/privacy/',
-                          ),
-                        );
-                    if (!opened && context.mounted) {
-                      ScaffoldMessenger.of(context).showAppSnackBar(
-                        SnackBar(content: Text(l10n.entryUrlNoApp)),
-                      );
-                    }
+                  title: Text(
+                    MaterialLocalizations.of(context).licensesPageTitle,
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    registerBundledLicenses();
+                    showLicensePage(
+                      context: context,
+                      applicationName: 'KeePassMobile',
+                      useRootNavigator: true,
+                    );
                   },
                 ),
                 LayoutBuilder(
@@ -571,14 +574,17 @@ class _SelectionTile extends StatelessWidget {
     required this.title,
     required this.value,
     required this.onTap,
+    this.enabled = true,
   });
 
   final String title;
   final String value;
   final VoidCallback onTap;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) => ListTile(
+    enabled: enabled,
     title: Row(
       children: [
         Expanded(flex: 3, child: Text(title)),
@@ -588,13 +594,15 @@ class _SelectionTile extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.end,
-            style: Theme.of(context).textTheme.bodyMedium,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: enabled ? null : Theme.of(context).disabledColor,
+            ),
           ),
         ),
       ],
     ),
     trailing: const Icon(Icons.chevron_right),
-    onTap: onTap,
+    onTap: enabled ? onTap : null,
   );
 }
 
