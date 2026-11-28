@@ -415,7 +415,17 @@ class _GroupViewState extends ConsumerState<GroupView> {
                         },
                       ),
                     ]
-                  : content.group == recycleBin || widget.templates
+                  : content.group == recycleBin
+                  ? [
+                      IconButton(
+                        tooltip: l10n.recycleBinEmpty,
+                        icon: const Icon(Icons.delete_sweep_outlined),
+                        onPressed: busy || content.isEmpty
+                            ? null
+                            : () => _emptyRecycleBin(id),
+                      ),
+                    ]
+                  : widget.templates
                   ? null
                   : itemActions,
               bottom: bottom,
@@ -549,6 +559,35 @@ class _GroupViewState extends ConsumerState<GroupView> {
     label: label,
     enabled: enabled,
   );
+
+  Future<void> _emptyRecycleBin(String id) async {
+    final session = ref.read(databaseSessionProvider);
+    if (session == null) return;
+    final l10n = AppLocalizations.of(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AppDialog(
+        title: Text(l10n.recycleBinEmpty),
+        body: Text(l10n.recycleBinEmptyDescription),
+        actions: [
+          AppDialogAction(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          AppDialogAction(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.recycleBinEmptyConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    if (!identical(ref.read(databaseSessionProvider), session) ||
+        ref.read(databaseSessionProvider.notifier).isSaving) {
+      return;
+    }
+    await ref.read(itemActionsProvider(id).notifier).emptyRecycleBin();
+  }
 
   Future<void> _deleteCurrentGroup(KdbxGroup group, bool permanent) async {
     final groupId = itemIdOf(group);

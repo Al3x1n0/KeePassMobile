@@ -579,5 +579,8 @@
   "generatorProfileCombined": "5 parole con iniziali maiuscole + 2 caratteri",
   "generatorRequiredCharacters": "Caratteri obbligatori",
   "generatorRequiredCharactersHint": "Ogni carattere distinto sarà incluso, anche se simile.",
-  "generatorCustomSeparator": "Separatore Custom"
+  "generatorCustomSeparator": "Separatore Custom",
+  "recycleBinEmpty": "Svuota cestino",
+  "recycleBinEmptyDescription": "Tutte le voci e i sottogruppi nel cestino verranno eliminati definitivamente. Questa operazione non può essere annullata.",
+  "recycleBinEmptyConfirm": "Svuota"
 }

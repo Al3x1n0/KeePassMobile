@@ -3259,6 +3259,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Custom separator'**
   String get generatorCustomSeparator;
+
+  /// No description provided for @recycleBinEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty recycle bin'**
+  String get recycleBinEmpty;
+
+  /// No description provided for @recycleBinEmptyDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'All entries and subgroups in the recycle bin will be permanently deleted. This action cannot be undone.'**
+  String get recycleBinEmptyDescription;
+
+  /// No description provided for @recycleBinEmptyConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty'**
+  String get recycleBinEmptyConfirm;
 }
 
 class _AppLocalizationsDelegate

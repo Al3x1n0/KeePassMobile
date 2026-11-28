@@ -195,6 +195,21 @@ DatabaseEdit deleteGroupEdit(String id) => (database) {
   database.cleanup(binaries: true);
 };
 
+/// Svuota definitivamente il cestino, conservando il gruppo e pulendo i binari.
+DatabaseEdit emptyRecycleBinEdit(String id) => (database) {
+  final bin = existingRecycleBin(database);
+  if (bin == null || itemIdOf(bin) != id || bin == database.root) {
+    throw const InvalidItemEditException();
+  }
+  for (final entry in [...bin.entries]) {
+    database.remove(entry);
+  }
+  for (final group in [...bin.groups]) {
+    database.remove(group);
+  }
+  database.cleanup(binaries: true);
+};
+
 /// Elimina insieme elementi dello stesso gruppo dopo averli validati tutti.
 DatabaseEdit deleteItemsEdit(List<String> ids, String parentId) => (database) {
   final parent = findGroup(database, parentId);
@@ -407,6 +422,7 @@ class ItemActions extends AsyncNotifier<void> {
       _apply(moveItemsEdit(ids, id, target));
   Future<bool> moveSearchEntries(List<String> ids, String target) =>
       _apply(moveSearchEntriesEdit(ids, target));
+  Future<bool> emptyRecycleBin() => _apply(emptyRecycleBinEdit(id));
   Future<bool> deleteGroup() => _apply(deleteGroupEdit(id));
   Future<bool> deleteItems(List<String> ids) =>
       _apply(deleteItemsEdit(ids, id));

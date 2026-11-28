@@ -610,7 +610,15 @@ void main() {
         find.widgetWithText(AppBar, l10n.dbSettingsRecycleBin),
       );
       await tester.pumpAndSettle();
-      expect(tester.widget<AppBar>(find.byType(AppBar)).actions, isNull);
+      expect(tester.widget<AppBar>(find.byType(AppBar)).actions, hasLength(1));
+      expect(
+        tester
+            .widget<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.delete_sweep_outlined),
+            )
+            .onPressed,
+        isNull,
+      );
       final saved = (await tester.runAsync(() => reopenFile(file)))!;
       expect(findGroup(saved, childId), isNull);
     },

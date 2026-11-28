@@ -84,6 +84,67 @@ void main() {
       container.read(databaseSessionProvider.notifier).apply(edit);
 
   test(
+    'svuota cestino conserva gruppo e pulisce binari orfani con un salvataggio',
+    () async {
+      await apply(deleteItemsEdit([groupId], rootId));
+      await apply(deleteItemsEdit([otherEntryId], otherId));
+      final db = container.read(databaseSessionProvider)!.database;
+      final bin = existingRecycleBin(db)!;
+      final binId = itemIdOf(bin);
+      final storage = _CountingStorage();
+      final counting = await newTestContainer(
+        file: file,
+        database: db,
+        overrides: [fileStorageProvider.overrideWithValue(storage)],
+      );
+      counting.listen(itemActionsProvider(binId), (_, _) {});
+      expect(
+        await counting
+            .read(itemActionsProvider(binId).notifier)
+            .emptyRecycleBin(),
+        isTrue,
+      );
+      expect(storage.writes, 1);
+      final reopened = await reopenFile(file);
+      expect(existingRecycleBin(reopened)!.uuid, bin.uuid);
+      expect(existingRecycleBin(reopened)!.children, isEmpty);
+      expect(reopened.binaries.all, isEmpty);
+      expect(findGroup(reopened, otherId), isNotNull);
+      expect(reopened.deletedObjects.keys, containsAll([groupUuid, entryUuid]));
+      expect(findEntry(reopened, otherEntryId), isNull);
+    },
+  );
+
+  test('svuota cestino rifiuta un gruppo ordinario senza salvare', () async {
+    final before = file.readAsBytesSync();
+    await expectLater(
+      apply(emptyRecycleBinEdit(groupId)),
+      throwsA(isA<InvalidItemEditException>()),
+    );
+    expect(file.readAsBytesSync(), before);
+  });
+
+  test('svuota cestino: errore conserva sessione e file', () async {
+    await apply(deleteItemsEdit([groupId], rootId));
+    final db = container.read(databaseSessionProvider)!.database;
+    final before = file.readAsBytesSync();
+    final failing = await newTestContainer(
+      file: file,
+      database: db,
+      overrides: [fileStorageProvider.overrideWithValue(_FailingStorage())],
+    );
+    final id = itemIdOf(existingRecycleBin(db)!);
+    failing.listen(itemActionsProvider(id), (_, _) {});
+    expect(
+      await failing.read(itemActionsProvider(id).notifier).emptyRecycleBin(),
+      isFalse,
+    );
+    expect(failing.read(itemActionsProvider(id)).hasError, isTrue);
+    expect(failing.read(databaseSessionProvider)!.database, same(db));
+    expect(file.readAsBytesSync(), before);
+  });
+
+  test(
     'preferiti multipli salvano una volta e conservano gli altri tag',
     () async {
       final storage = _CountingStorage();

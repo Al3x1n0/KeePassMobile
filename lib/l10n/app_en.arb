@@ -824,5 +824,8 @@
   "generatorProfileCombined": "5 title case words + 2 characters",
   "generatorRequiredCharacters": "Required characters",
   "generatorRequiredCharactersHint": "Each distinct character is included, even if look-alike.",
-  "generatorCustomSeparator": "Custom separator"
+  "generatorCustomSeparator": "Custom separator",
+  "recycleBinEmpty": "Empty recycle bin",
+  "recycleBinEmptyDescription": "All entries and subgroups in the recycle bin will be permanently deleted. This action cannot be undone.",
+  "recycleBinEmptyConfirm": "Empty"
 }

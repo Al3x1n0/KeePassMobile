@@ -1788,4 +1788,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get generatorCustomSeparator => 'Custom separator';
+
+  @override
+  String get recycleBinEmpty => 'Empty recycle bin';
+
+  @override
+  String get recycleBinEmptyDescription =>
+      'All entries and subgroups in the recycle bin will be permanently deleted. This action cannot be undone.';
+
+  @override
+  String get recycleBinEmptyConfirm => 'Empty';
 }

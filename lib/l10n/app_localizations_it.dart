@@ -1800,4 +1800,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get generatorCustomSeparator => 'Separatore Custom';
+
+  @override
+  String get recycleBinEmpty => 'Svuota cestino';
+
+  @override
+  String get recycleBinEmptyDescription =>
+      'Tutte le voci e i sottogruppi nel cestino verranno eliminati definitivamente. Questa operazione non può essere annullata.';
+
+  @override
+  String get recycleBinEmptyConfirm => 'Svuota';
 }

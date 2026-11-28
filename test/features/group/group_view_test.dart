@@ -13,6 +13,7 @@ import 'package:keepass_mobile/shared/database/kdbx_items.dart';
 import 'package:keepass_mobile/shared/settings/app_settings.dart';
 import 'package:keepass_mobile/shared/storage/file_storage.dart';
 import 'package:keepass_mobile/shared/ui/entry_tile.dart';
+import 'package:keepass_mobile/shared/ui/app_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../helpers/test_database.dart';
@@ -84,6 +85,153 @@ List<String?> _popupLabels(WidgetTester tester) => tester
     .toList();
 
 void main() {
+  for (final language in ['it', 'en']) {
+    testWidgets('svuota cestino $language: busy, annulla e conferma', (
+      tester,
+    ) async {
+      final locale = Locale(language);
+      final texts = lookupAppLocalizations(locale);
+      final db = newTestDatabase();
+      final bin = db.recycleBin!;
+      final id = itemIdOf(bin);
+      addTestEntry(db, bin, {EntryFields.title: 'Eliminata'});
+      final group = db.createGroup(parent: bin, name: 'Gruppo eliminato');
+      addTestEntry(db, group, {EntryFields.title: 'Discendente'});
+      final saved = await tester.runAsync(() => saveToTempFile(db));
+      final (file, reopened) = saved!;
+      addTearDown(() => file.parent.deleteSync(recursive: true));
+      final storage = _CountingGroupStorage();
+      final actions = _ControllableItemActions(id);
+      final container = await newTestContainer(
+        file: file,
+        database: reopened,
+        overrides: [
+          fileStorageProvider.overrideWithValue(storage),
+          itemActionsProvider(id).overrideWith(() => actions),
+        ],
+      );
+      await _pumpGroup(tester, container, groupId: id, locale: locale);
+      final button = find.widgetWithIcon(
+        IconButton,
+        Icons.delete_sweep_outlined,
+      );
+      expect(find.byTooltip(texts.recycleBinEmpty), findsOneWidget);
+      expect(tester.widget<IconButton>(button).onPressed, isNotNull);
+      actions.setBusy(true);
+      await tester.pump();
+      expect(tester.widget<IconButton>(button).onPressed, isNull);
+      actions.setBusy(false);
+      await tester.pump();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.text(texts.recycleBinEmptyDescription), findsOneWidget);
+      expect(
+        tester.widget<AppDialog>(find.byType(AppDialog)).actions,
+        hasLength(2),
+      );
+      expect(find.byType(FilledButton), findsOneWidget);
+      await tester.tap(find.text(texts.cancel));
+      await tester.pumpAndSettle();
+      expect(storage.writes, 0);
+      expect(find.text('Eliminata'), findsOneWidget);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(texts.recycleBinEmptyConfirm));
+      await pumpUntilFound(tester, find.text(texts.groupEmpty));
+      await tester.pumpAndSettle();
+      expect(storage.writes, 1);
+      expect(tester.widget<IconButton>(button).onPressed, isNull);
+      expect(
+        container.read(databaseSessionProvider)!.database.recycleBin!.children,
+        isEmpty,
+      );
+      expect(
+        find.widgetWithText(AppBar, texts.dbSettingsRecycleBin),
+        findsOneWidget,
+      );
+    });
+
+    for (final unmount in [false, true]) {
+      testWidgets(
+        'svuota cestino $language: conferma dopo ${unmount ? "smontaggio" : "blocco"} ignorata',
+        (tester) async {
+          final db = newTestDatabase();
+          final id = itemIdOf(db.recycleBin!);
+          addTestEntry(db, db.recycleBin!, {EntryFields.title: 'Eliminata'});
+          final storage = _CountingGroupStorage();
+          final container = await newTestContainer(
+            overrides: [fileStorageProvider.overrideWithValue(storage)],
+          );
+          container
+              .read(databaseSessionProvider.notifier)
+              .open(
+                DatabaseSession(
+                  file: const FileRef(
+                    uri: 'file:///prova.kdbx',
+                    name: 'prova.kdbx',
+                  ),
+                  database: db,
+                ),
+              );
+          await _pumpGroup(
+            tester,
+            container,
+            groupId: id,
+            locale: Locale(language),
+          );
+          await tester.tap(
+            find.widgetWithIcon(IconButton, Icons.delete_sweep_outlined),
+          );
+          await tester.pumpAndSettle();
+          if (unmount) {
+            await tester.pumpWidget(const SizedBox.shrink());
+          } else {
+            container.read(databaseSessionProvider.notifier).lock();
+            await tester.pump();
+            await tester.tap(
+              find.text(
+                lookupAppLocalizations(Locale(language)).recycleBinEmptyConfirm,
+              ),
+            );
+          }
+          await tester.pumpAndSettle();
+          expect(storage.writes, 0);
+          expect(tester.takeException(), isNull);
+        },
+      );
+    }
+
+    testWidgets('svuota cestino $language: vuoto disabilitato', (tester) async {
+      final db = newTestDatabase();
+      final container = await newTestContainer();
+      container
+          .read(databaseSessionProvider.notifier)
+          .open(
+            DatabaseSession(
+              file: const FileRef(
+                uri: 'file:///prova.kdbx',
+                name: 'prova.kdbx',
+              ),
+              database: db,
+            ),
+          );
+      await _pumpGroup(
+        tester,
+        container,
+        groupId: itemIdOf(db.recycleBin!),
+        locale: Locale(language),
+      );
+      expect(
+        tester
+            .widget<IconButton>(
+              find.widgetWithIcon(IconButton, Icons.delete_sweep_outlined),
+            )
+            .onPressed,
+        isNull,
+      );
+    });
+  }
+
   const locale = Locale('it');
   final l10n = lookupAppLocalizations(locale);
 
@@ -137,7 +285,10 @@ void main() {
         // when
         expect(find.widgetWithText(AppBar, binTitle), findsOneWidget);
         expect(find.text(bin.name), findsNothing);
-        expect(tester.widget<AppBar>(find.byType(AppBar)).actions, isNull);
+        expect(
+          tester.widget<AppBar>(find.byType(AppBar)).actions,
+          hasLength(1),
+        );
         expect(tester.widget<AppBar>(find.byType(AppBar)).bottom, isNull);
         expect(tester.getSize(find.byType(AppBar)).height, kToolbarHeight);
         await tester.longPress(find.text(group.name));
@@ -842,7 +993,7 @@ void main() {
       final bar = tester.widget<AppBar>(find.byType(AppBar));
       expect(bar.bottom, isNull);
       if (location == 'radice Cestino') {
-        expect(bar.actions, isNull);
+        expect(bar.actions, hasLength(1));
         expect(find.byTooltip(l10n.groupMore), findsNothing);
       } else {
         expect(bar.actions, hasLength(1));
