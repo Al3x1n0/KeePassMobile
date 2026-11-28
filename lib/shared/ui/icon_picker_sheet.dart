@@ -10,7 +10,7 @@ import '../../app/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../database/item_edits.dart';
 import '../storage/file_storage.dart';
-import 'app_snack_bar.dart';
+import 'icon_crop_editor.dart';
 import 'entry_icon.dart';
 import 'selection_sheet.dart';
 
@@ -25,59 +25,89 @@ Future<IconChoice?> showIconPickerSheet({
   buildItems: (_) => [_IconPicker(selected: selected, database: database)],
 );
 
-class _IconPicker extends ConsumerWidget {
+class _IconPicker extends ConsumerStatefulWidget {
   const _IconPicker({required this.selected, required this.database});
 
   final KdbxIcon selected;
   final KdbxDatabase? database;
 
-  Future<void> _import(BuildContext context, WidgetRef ref) async {
+  @override
+  ConsumerState<_IconPicker> createState() => _IconPickerState();
+}
+
+class _IconPickerState extends ConsumerState<_IconPicker> {
+  bool busy = false;
+  String? error;
+
+  Future<void> _import() async {
+    if (busy) return;
     final l10n = AppLocalizations.of(context);
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    ui.Image? image;
     try {
       final storage = ref.read(fileStorageProvider);
-      final file = await ref.read(filePickerServiceProvider).pick();
+      final file = await ref
+          .read(filePickerServiceProvider)
+          .pick(imagesOnly: true);
       if (file == null) return;
       unawaited(storage.release(file.ref));
+      if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
       final bytes = file.bytes;
-      if (bytes == null || bytes.isEmpty || bytes.length > 1024 * 1024) {
-        throw const FormatException();
+      if (bytes == null) {
+        setState(() => error = l10n.iconImportReadError);
+        return;
       }
-      final codec = await ui.instantiateImageCodec(
-        bytes,
-        targetWidth: 96,
-        targetHeight: 96,
+      if (bytes.length > iconSourceMaxBytes) {
+        setState(() => error = l10n.iconImportTooLarge);
+        return;
+      }
+      try {
+        image = await decodeIconSource(bytes);
+      } catch (_) {
+        if (mounted && ModalRoute.isCurrentOf(context) == true) {
+          setState(() => error = l10n.iconImportUnsupported);
+        }
+        return;
+      }
+      if (!mounted || ModalRoute.isCurrentOf(context) != true) return;
+      final encoded = await showDialog<Uint8List>(
+        context: context,
+        builder: (_) => IconCropEditor(image: image!),
       );
-      final frame = await codec.getNextFrame();
-      final encoded = await frame.image.toByteData(
-        format: ui.ImageByteFormat.png,
-      );
-      frame.image.dispose();
-      codec.dispose();
-      if (encoded == null) throw const FormatException();
-      if (!context.mounted || ModalRoute.isCurrentOf(context) != true) return;
+      if (encoded == null ||
+          !mounted ||
+          ModalRoute.isCurrentOf(context) != true) {
+        return;
+      }
       Navigator.pop(
         context,
         IconChoice(
-          icon: selected,
+          icon: widget.selected,
           customId: KdbxUuid.random(
-            prohibited: database?.meta.customIcons.keys.toSet() ?? {},
+            prohibited: widget.database?.meta.customIcons.keys.toSet() ?? {},
           ),
-          data: encoded.buffer.asUint8List(
-            encoded.offsetInBytes,
-            encoded.lengthInBytes,
-          ),
+          data: encoded,
         ),
       );
-    } catch (_) {
-      if (context.mounted && ModalRoute.isCurrentOf(context) == true) {
-        ScaffoldMessenger.of(context)
-            .showAppSnackBar(SnackBar(content: Text(l10n.iconImportError)));
+    } on KdbxResourceLimitError {
+      if (mounted && ModalRoute.isCurrentOf(context) == true) {
+        setState(() => error = l10n.iconImportTooLarge);
       }
+    } catch (_) {
+      if (mounted && ModalRoute.isCurrentOf(context) == true) {
+        setState(() => error = l10n.iconImportReadError);
+      }
+    } finally {
+      image?.dispose();
+      if (mounted) setState(() => busy = false);
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Column(
@@ -85,8 +115,20 @@ class _IconPicker extends ConsumerWidget {
         ListTile(
           leading: const Icon(Icons.image_outlined),
           title: Text(l10n.iconImport),
-          onTap: () => _import(context, ref),
+          onTap: busy ? null : _import,
         ),
+        if (error != null)
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.m),
+            child: Semantics(
+              liveRegion: true,
+              child: Text(
+                error!,
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: scheme.error),
+              ),
+            ),
+          ),
         GridView.extent(
           shrinkWrap: true,
           primary: false,
@@ -95,21 +137,21 @@ class _IconPicker extends ConsumerWidget {
           maxCrossAxisExtent: AppSpacing.l * 2,
           children: [
             for (final entry
-                in (database?.meta.customIcons.entries ??
+                in (widget.database?.meta.customIcons.entries ??
                     <MapEntry<KdbxUuid, KdbxCustomIcon>>[]))
               IconButton(
                 tooltip: l10n.iconCustom,
                 icon: CustomIconPreview(bytes: entry.value.data),
                 onPressed: () => Navigator.pop(
                   context,
-                  IconChoice(icon: selected, customId: entry.key),
+                  IconChoice(icon: widget.selected, customId: entry.key),
                 ),
               ),
             for (final icon in KdbxIcon.values)
               IconButton(
                 tooltip: l10n.entryEditIconNumber(icon.index),
-                isSelected: icon == selected,
-                color: icon == selected ? scheme.primary : null,
+                isSelected: icon == widget.selected,
+                color: icon == widget.selected ? scheme.primary : null,
                 icon: Icon(kdbxIconData(icon)),
                 onPressed: () => Navigator.pop(context, IconChoice(icon: icon)),
               ),

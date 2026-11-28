@@ -23,7 +23,7 @@ class _Picker extends FilePickerService {
   int calls = 0;
 
   @override
-  Future<PickedFile?> pick() async {
+  Future<PickedFile?> pick({bool imagesOnly = false}) async {
     calls++;
     return const PickedFile(ref: _pickedFile);
   }

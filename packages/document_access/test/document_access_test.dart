@@ -40,6 +40,32 @@ void main() {
     expect(calls.single.method, 'pick');
   });
 
+  test(
+    'pick immagini: filtro e limite nativo separati dai documenti',
+    () async {
+      reply((_) => null);
+      await access.pick(imagesOnly: true);
+      expect(calls.single.arguments, {'imagesOnly': true});
+      calls.clear();
+      await access.pick();
+      expect(calls.single.arguments, isNull);
+    },
+  );
+
+  test('pick immagini: conserva la categoria too_large del plugin', () async {
+    reply((_) => throw PlatformException(code: 'too_large'));
+    await expectLater(
+      access.pick(imagesOnly: true),
+      throwsA(
+        isA<DocumentAccessException>().having(
+          (e) => e.code,
+          'code',
+          'too_large',
+        ),
+      ),
+    );
+  });
+
   test('pick annullato: null', () async {
     reply((_) => null);
     expect(await access.pick(), isNull);

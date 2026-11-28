@@ -42,6 +42,7 @@ class DocumentAccessPlugin :
     private lateinit var context: Context
     private var activityBinding: ActivityPluginBinding? = null
     private var pendingPick: Result? = null
+    private var pendingPickImagesOnly = false
     private var pendingCreate: Pair<Result, ByteArray>? = null
     private var heldDemoLeases = 0
 
@@ -86,7 +87,7 @@ class DocumentAccessPlugin :
 
     override fun onMethodCall(call: MethodCall, result: Result) {
         when (call.method) {
-            "pick" -> pick(result)
+            "pick" -> pick(result, call.argument<Boolean>("imagesOnly") == true)
             "create" -> {
                 val name = call.argument<String>("name") ?: return result.error(IO, null, null)
                 val bytes = call.argument<ByteArray>("bytes") ?: return result.error(IO, null, null)
@@ -271,18 +272,19 @@ class DocumentAccessPlugin :
         return true
     }
 
-    private fun pick(result: Result) {
+    private fun pick(result: Result, imagesOnly: Boolean) {
         if (pendingPick != null || pendingCreate != null) return result.error(BUSY, null, null)
         val activity = activityBinding?.activity ?: return result.error(NO_ACTIVITY, null, null)
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
-            type = "*/*"
+            type = if (imagesOnly) "image/*" else "*/*"
             addFlags(
                 Intent.FLAG_GRANT_READ_URI_PERMISSION or
                     Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
                     Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION,
             )
         }
+        pendingPickImagesOnly = imagesOnly
         pendingPick = result
         try {
             activity.startActivityForResult(intent, REQUEST_PICK)
@@ -332,6 +334,7 @@ class DocumentAccessPlugin :
         }
         if (requestCode != REQUEST_PICK) return false
         val result = pendingPick ?: return true
+        val limit = if (pendingPickImagesOnly) 15 * 1024 * 1024 else MAX_DOCUMENT_BYTES
         pendingPick = null
         val uri = data?.data
         if (resultCode != Activity.RESULT_OK || uri == null) {
@@ -340,7 +343,7 @@ class DocumentAccessPlugin :
         }
         runIo(result) {
             val name = displayName(uri)
-            val bytes = readBytes(uri)
+            val bytes = readBytes(uri, limit)
             val persistent = persist(uri)
             mapOf(
                 "uri" to uri.toString(),
@@ -420,16 +423,16 @@ class DocumentAccessPlugin :
         return name ?: uri.lastPathSegment ?: "database.kdbx"
     }
 
-    private fun readBytes(uri: Uri): ByteArray {
+    private fun readBytes(uri: Uri, limit: Int = MAX_DOCUMENT_BYTES): ByteArray {
         if (uri.toString() == DEMO_URI) return synchronized(demoLock) {
             val file = AtomicFile(File(demoFolder(), DEMO_NAME))
             file.openRead().use { readDocumentBytes(it) }
         }
-        return context.contentResolver.openInputStream(uri)?.use { readDocumentBytes(it) }
+        return context.contentResolver.openInputStream(uri)?.use { readDocumentBytes(it, limit) }
             ?: throw FileNotFoundException()
     }
 
-    private fun readDocumentBytes(stream: java.io.InputStream): ByteArray {
+    private fun readDocumentBytes(stream: java.io.InputStream, limit: Int = MAX_DOCUMENT_BYTES): ByteArray {
         val chunks = ArrayList<ByteArray>()
         var buffer = ByteArray(DOCUMENT_CHUNK_BYTES)
         var buffered = 0
@@ -438,10 +441,10 @@ class DocumentAccessPlugin :
             val count = stream.read(
                 buffer,
                 buffered,
-                minOf(buffer.size - buffered, MAX_DOCUMENT_BYTES - size + 1),
+                minOf(buffer.size - buffered, limit - size + 1),
             )
             if (count < 0) break
-            if (count > MAX_DOCUMENT_BYTES - size) throw DocumentTooLarge()
+            if (count > limit - size) throw DocumentTooLarge()
             buffered += count
             size += count
             if (buffered == buffer.size) {

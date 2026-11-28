@@ -404,7 +404,6 @@
   "groupEdit": "Modifica gruppo",
   "iconImport": "Importa immagine",
   "iconCustom": "Icona personalizzata",
-  "iconImportError": "Impossibile leggere l’immagine.",
   "databasesClose": "Chiudi database",
   "databasesMove": "Sposta in un altro database",
   "databasesMoveIncomplete": "Copia salvata, ma non è stato possibile rimuovere l’originale.",
@@ -557,5 +556,14 @@
   "dialogRemoteCredentialsBody": "Inserisci le credenziali per accedere al server.",
   "dialogProfileBody": "Scegli un nome per salvare queste opzioni.",
   "dialogFill": "Compila",
-  "dialogAdd": "Aggiungi"
+  "dialogAdd": "Aggiungi",
+  "iconImportTooLarge": "L’immagine sorgente supera il limite di 15 MB. Scegli un file più piccolo.",
+  "iconImportUnsupported": "Il file non è decodificabile come immagine raster. Scegli PNG, JPEG o WebP.",
+  "iconImportReadError": "Impossibile leggere il file: potrebbe non essere più disponibile o il provider potrebbe aver negato l’accesso. Selezionalo di nuovo.",
+  "iconImportOutputError": "Impossibile creare il PNG dell’icona (96 × 96, massimo 1 MB). Prova un’altra immagine.",
+  "iconCropTitle": "Ritaglia icona",
+  "iconCropBody": "Sposta e ingrandisci l’immagine per inquadrare un’icona quadrata.",
+  "iconCropConfirm": "Usa ritaglio",
+  "iconCropZoomIn": "Ingrandisci",
+  "iconCropZoomOut": "Riduci"
 }

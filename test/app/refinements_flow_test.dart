@@ -21,7 +21,7 @@ class _NotPersistentPicker extends FilePickerService {
   final File file;
 
   @override
-  Future<PickedFile?> pick() async => PickedFile(
+  Future<PickedFile?> pick({bool imagesOnly = false}) async => PickedFile(
     ref: fileRefOf(file),
     bytes: file.readAsBytesSync(),
     persistent: false,

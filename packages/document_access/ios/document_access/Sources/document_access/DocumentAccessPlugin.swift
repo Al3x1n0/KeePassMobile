@@ -32,6 +32,7 @@ public class DocumentAccessPlugin: NSObject, FlutterPlugin, UIDocumentPickerDele
 
   private weak var registrar: FlutterPluginRegistrar?
   private var pendingPick: FlutterResult?
+  private var pendingPickImagesOnly = false
   /// Creazione in corso: risultato e cartella temporanea del file da esportare.
   private var pendingCreate: (result: FlutterResult, folder: URL)?
   private var heldDemoLeases = 0
@@ -57,7 +58,7 @@ public class DocumentAccessPlugin: NSObject, FlutterPlugin, UIDocumentPickerDele
     let args = call.arguments as? [String: Any]
     switch call.method {
     case "pick":
-      pick(result)
+      pick(result, imagesOnly: args?["imagesOnly"] as? Bool == true)
     case "create":
       guard let name = args?["name"] as? String,
         let bytes = args?["bytes"] as? FlutterStandardTypedData
@@ -232,13 +233,14 @@ public class DocumentAccessPlugin: NSObject, FlutterPlugin, UIDocumentPickerDele
 
   // MARK: - Scelta del documento
 
-  private func pick(_ result: @escaping FlutterResult) {
+  private func pick(_ result: @escaping FlutterResult, imagesOnly: Bool) {
     guard pendingPick == nil, pendingCreate == nil else { return result(Self.error("busy")) }
     guard let presenter = topViewController() else { return result(Self.error("no_activity")) }
-    let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: false)
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: imagesOnly ? [.image] : [.item], asCopy: false)
     picker.delegate = self
     picker.allowsMultipleSelection = false
     picker.presentationController?.delegate = self
+    pendingPickImagesOnly = imagesOnly
     pendingPick = result
     presenter.present(picker, animated: true)
   }
@@ -295,12 +297,13 @@ public class DocumentAccessPlugin: NSObject, FlutterPlugin, UIDocumentPickerDele
       pendingCreate = nil
       return finishCreate(create.result, folder: create.folder, url: urls.first)
     }
+    let limit = pendingPickImagesOnly ? 15 * 1024 * 1024 : Self.maxDocumentBytes
     guard let result = takePendingPick() else { return }
     guard let url = urls.first else { return result(nil) }
     runIo(result) {
       let accessing = url.startAccessingSecurityScopedResource()
       defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-      let data = try self.coordinatedRead(url)
+      let data = try self.coordinatedRead(url, limit: limit)
       // Il bookmark va creato mentre l'accesso è attivo.
       let bookmark = try url.bookmarkData(
         options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
@@ -413,7 +416,7 @@ public class DocumentAccessPlugin: NSObject, FlutterPlugin, UIDocumentPickerDele
     if let error = coordinationError ?? writeError { throw error }
   }
 
-  private func coordinatedRead(_ url: URL) throws -> Data {
+  private func coordinatedRead(_ url: URL, limit: Int = DocumentAccessPlugin.maxDocumentBytes) throws -> Data {
     var coordinationError: NSError?
     var result: Result<Data, Error> = .failure(Unavailable())
     NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &coordinationError) {
@@ -422,10 +425,10 @@ public class DocumentAccessPlugin: NSObject, FlutterPlugin, UIDocumentPickerDele
         let file = try FileHandle(forReadingFrom: target)
         defer { try? file.close() }
         var data = Data()
-        while let chunk = try file.read(upToCount: min(64 * 1024, Self.maxDocumentBytes - data.count + 1)),
+        while let chunk = try file.read(upToCount: min(64 * 1024, limit - data.count + 1)),
           !chunk.isEmpty
         {
-          if chunk.count > Self.maxDocumentBytes - data.count { throw DocumentTooLarge() }
+          if chunk.count > limit - data.count { throw DocumentTooLarge() }
           data.append(chunk)
         }
         return data

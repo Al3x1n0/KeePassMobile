@@ -104,9 +104,14 @@ class DocumentAccess {
 
   /// Apre il selettore di documenti del sistema.
   ///
+  /// [imagesOnly] filtra le immagini e limita la lettura a 15 MB;
+  /// gli altri documenti mantengono il limite di 128 MB.
   /// `null` se l'utente annulla.
-  Future<PickedDocument?> pick() async {
-    final result = await _invoke<Map<Object?, Object?>>('pick');
+  Future<PickedDocument?> pick({bool imagesOnly = false}) async {
+    final result = await _invoke<Map<Object?, Object?>>(
+      'pick',
+      imagesOnly ? {'imagesOnly': true} : null,
+    );
     if (result == null) return null;
     return switch (result) {
       {

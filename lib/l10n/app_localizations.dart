@@ -2396,12 +2396,6 @@ abstract class AppLocalizations {
   /// **'Custom icon'**
   String get iconCustom;
 
-  /// No description provided for @iconImportError.
-  ///
-  /// In en, this message translates to:
-  /// **'Unable to read the image.'**
-  String get iconImportError;
-
   /// No description provided for @databasesClose.
   ///
   /// In en, this message translates to:
@@ -3127,6 +3121,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add'**
   String get dialogAdd;
+
+  /// No description provided for @iconImportTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The source image exceeds the 15 MB limit. Choose a smaller file.'**
+  String get iconImportTooLarge;
+
+  /// No description provided for @iconImportUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This file cannot be decoded as a raster image. Choose PNG, JPEG or WebP.'**
+  String get iconImportUnsupported;
+
+  /// No description provided for @iconImportReadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to read the file. It may be unavailable or the provider may have denied access. Choose it again.'**
+  String get iconImportReadError;
+
+  /// No description provided for @iconImportOutputError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to create the icon PNG (96 × 96, maximum 1 MB). Try another image.'**
+  String get iconImportOutputError;
+
+  /// No description provided for @iconCropTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop icon'**
+  String get iconCropTitle;
+
+  /// No description provided for @iconCropBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Move and zoom the image to frame a square icon.'**
+  String get iconCropBody;
+
+  /// No description provided for @iconCropConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Use crop'**
+  String get iconCropConfirm;
+
+  /// No description provided for @iconCropZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get iconCropZoomIn;
+
+  /// No description provided for @iconCropZoomOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom out'**
+  String get iconCropZoomOut;
 }
 
 class _AppLocalizationsDelegate

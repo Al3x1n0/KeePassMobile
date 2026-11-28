@@ -1316,9 +1316,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get iconCustom => 'Custom icon';
 
   @override
-  String get iconImportError => 'Unable to read the image.';
-
-  @override
   String get databasesClose => 'Close database';
 
   @override
@@ -1716,4 +1713,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dialogAdd => 'Add';
+
+  @override
+  String get iconImportTooLarge =>
+      'The source image exceeds the 15 MB limit. Choose a smaller file.';
+
+  @override
+  String get iconImportUnsupported =>
+      'This file cannot be decoded as a raster image. Choose PNG, JPEG or WebP.';
+
+  @override
+  String get iconImportReadError =>
+      'Unable to read the file. It may be unavailable or the provider may have denied access. Choose it again.';
+
+  @override
+  String get iconImportOutputError =>
+      'Unable to create the icon PNG (96 × 96, maximum 1 MB). Try another image.';
+
+  @override
+  String get iconCropTitle => 'Crop icon';
+
+  @override
+  String get iconCropBody => 'Move and zoom the image to frame a square icon.';
+
+  @override
+  String get iconCropConfirm => 'Use crop';
+
+  @override
+  String get iconCropZoomIn => 'Zoom in';
+
+  @override
+  String get iconCropZoomOut => 'Zoom out';
 }

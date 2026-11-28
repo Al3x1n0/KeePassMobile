@@ -23,7 +23,8 @@ class _Picker extends FilePickerService {
   final files = <PickedFile>[];
 
   @override
-  Future<PickedFile?> pick() async => files.isEmpty ? null : files.removeAt(0);
+  Future<PickedFile?> pick({bool imagesOnly = false}) async =>
+      files.isEmpty ? null : files.removeAt(0);
 }
 
 class _Storage extends FileStorage {

@@ -445,12 +445,16 @@ class FilePickerService {
   final DocumentAccess _documents;
   final ExternalActivity? _externalActivity;
 
+  /// [imagesOnly] abilita il filtro immagini e il limite sorgente di 15 MB.
   /// `null` se l'utente annulla.
-  Future<PickedFile?> pick() async {
+  Future<PickedFile?> pick({bool imagesOnly = false}) async {
     final PickedDocument? picked;
     try {
       picked =
-          await (_externalActivity?.run(_documents.pick) ?? _documents.pick());
+          await (_externalActivity?.run(
+                () => _documents.pick(imagesOnly: imagesOnly),
+              ) ??
+              _documents.pick(imagesOnly: imagesOnly));
     } on DocumentAccessException catch (error) {
       if (error.code == 'too_large') {
         throw const KdbxResourceLimitError(KdbxResourceLimit.fileSize);

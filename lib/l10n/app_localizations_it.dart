@@ -1323,9 +1323,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get iconCustom => 'Icona personalizzata';
 
   @override
-  String get iconImportError => 'Impossibile leggere l’immagine.';
-
-  @override
   String get databasesClose => 'Chiudi database';
 
   @override
@@ -1727,4 +1724,36 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get dialogAdd => 'Aggiungi';
+
+  @override
+  String get iconImportTooLarge =>
+      'L’immagine sorgente supera il limite di 15 MB. Scegli un file più piccolo.';
+
+  @override
+  String get iconImportUnsupported =>
+      'Il file non è decodificabile come immagine raster. Scegli PNG, JPEG o WebP.';
+
+  @override
+  String get iconImportReadError =>
+      'Impossibile leggere il file: potrebbe non essere più disponibile o il provider potrebbe aver negato l’accesso. Selezionalo di nuovo.';
+
+  @override
+  String get iconImportOutputError =>
+      'Impossibile creare il PNG dell’icona (96 × 96, massimo 1 MB). Prova un’altra immagine.';
+
+  @override
+  String get iconCropTitle => 'Ritaglia icona';
+
+  @override
+  String get iconCropBody =>
+      'Sposta e ingrandisci l’immagine per inquadrare un’icona quadrata.';
+
+  @override
+  String get iconCropConfirm => 'Usa ritaglio';
+
+  @override
+  String get iconCropZoomIn => 'Ingrandisci';
+
+  @override
+  String get iconCropZoomOut => 'Riduci';
 }

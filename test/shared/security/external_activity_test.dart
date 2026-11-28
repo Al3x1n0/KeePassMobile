@@ -13,7 +13,7 @@ class _Documents extends DocumentAccess {
   final created = Completer<CreatedDocument?>();
 
   @override
-  Future<PickedDocument?> pick() => picked.future;
+  Future<PickedDocument?> pick({bool imagesOnly = false}) => picked.future;
 
   @override
   Future<CreatedDocument?> create({
@@ -58,18 +58,15 @@ void main() {
     expect(activity.isActive, isFalse);
   });
 
-  test(
-    'scope iniziato mentre inactive: viene rilasciato al ritorno',
-    () async {
-      activity.appLifecycleChanged(AppLifecycleState.inactive);
+  test('scope iniziato mentre inactive: viene rilasciato al ritorno', () async {
+    activity.appLifecycleChanged(AppLifecycleState.inactive);
 
-      await activity.run(() async {});
+    await activity.run(() async {});
 
-      expect(activity.isActive, isTrue);
-      activity.appLifecycleChanged(AppLifecycleState.resumed);
-      expect(activity.isActive, isFalse);
-    },
-  );
+    expect(activity.isActive, isTrue);
+    activity.appLifecycleChanged(AppLifecycleState.resumed);
+    expect(activity.isActive, isFalse);
+  });
 
   test(
     'scope sovrapposti: il primo risultato non rilascia il secondo',

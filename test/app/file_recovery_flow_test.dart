@@ -32,7 +32,7 @@ class ReplacementPicker extends FilePickerService {
   ReplacementPicker(this.file);
   final PickedFile file;
   @override
-  Future<PickedFile?> pick() async => file;
+  Future<PickedFile?> pick({bool imagesOnly = false}) async => file;
 }
 
 void main() {

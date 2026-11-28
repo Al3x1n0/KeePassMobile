@@ -642,7 +642,6 @@
   "groupEdit": "Edit group",
   "iconImport": "Import image",
   "iconCustom": "Custom icon",
-  "iconImportError": "Unable to read the image.",
   "databasesClose": "Close database",
   "databasesMove": "Move to another database",
   "databasesMoveIncomplete": "Copy saved, but the original could not be removed.",
@@ -802,5 +801,14 @@
   "dialogRemoteCredentialsBody": "Enter your credentials to connect to the server.",
   "dialogProfileBody": "Choose a name to save these options.",
   "dialogFill": "Fill",
-  "dialogAdd": "Add"
+  "dialogAdd": "Add",
+  "iconImportTooLarge": "The source image exceeds the 15 MB limit. Choose a smaller file.",
+  "iconImportUnsupported": "This file cannot be decoded as a raster image. Choose PNG, JPEG or WebP.",
+  "iconImportReadError": "Unable to read the file. It may be unavailable or the provider may have denied access. Choose it again.",
+  "iconImportOutputError": "Unable to create the icon PNG (96 × 96, maximum 1 MB). Try another image.",
+  "iconCropTitle": "Crop icon",
+  "iconCropBody": "Move and zoom the image to frame a square icon.",
+  "iconCropConfirm": "Use crop",
+  "iconCropZoomIn": "Zoom in",
+  "iconCropZoomOut": "Zoom out"
 }
