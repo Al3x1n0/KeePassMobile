@@ -235,13 +235,10 @@ class _GeneratorViewState extends ConsumerState<GeneratorView> {
       body: Builder(
         builder: (context) => ListView(
           padding: EdgeInsets.fromLTRB(
+            AppSpacing.m + MediaQuery.paddingOf(context).left,
             AppSpacing.m,
-            AppSpacing.m,
-            AppSpacing.m,
-            AppSpacing.m +
-                (widget.showDatabaseNavigation
-                    ? MediaQuery.paddingOf(context).bottom
-                    : 0),
+            AppSpacing.m + MediaQuery.paddingOf(context).right,
+            AppSpacing.m + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
             Row(

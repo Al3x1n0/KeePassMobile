@@ -102,62 +102,72 @@ class _AutofillSaveViewState extends ConsumerState<AutofillSaveView> {
         : request.packageName;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.autofillSaveTitle)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(l10n.autofillSaveDescription),
-          if (domain != null && !useDomain)
-            AutofillDomainWarning(request: request),
-          ListTile(
-            title: Text(l10n.autofillSaveTarget),
-            subtitle: Text(target),
+      body: Builder(
+        builder: (context) => ListView(
+          padding: EdgeInsets.fromLTRB(
+            16 + MediaQuery.paddingOf(context).left,
+            16,
+            16 + MediaQuery.paddingOf(context).right,
+            16 + MediaQuery.paddingOf(context).bottom,
           ),
-          ListTile(
-            title: Text(l10n.autofillSaveUser),
-            subtitle: Text(request.userName ?? ''),
-          ),
-          ListTile(
-            title: Text(l10n.autofillSaveDatabase),
-            subtitle: Text(session?.file.name ?? ''),
-          ),
-          ListTile(
-            title: Text(l10n.autofillSavePassword),
-            subtitle: const Text('••••••••'),
-          ),
-          if (_error != null)
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  describeSaveError(l10n, _error!),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-                Text(l10n.autofillSaveRetry),
-              ],
+          children: [
+            Text(l10n.autofillSaveDescription),
+            if (domain != null && !useDomain)
+              AutofillDomainWarning(request: request),
+            ListTile(
+              title: Text(l10n.autofillSaveTarget),
+              subtitle: Text(target),
             ),
-          if (_saving) const LinearProgressIndicator(),
-          if (rememberApp) Text(l10n.autofillRememberAppSignature),
-          FilledButton(
-            onPressed: _saving || _attempted
-                ? null
-                : () => _save(domain: selectedDomain, rememberApp: false),
-            child: Text(l10n.autofillSaveConfirm),
-          ),
-          if (rememberApp)
-            OutlinedButton(
+            ListTile(
+              title: Text(l10n.autofillSaveUser),
+              subtitle: Text(request.userName ?? ''),
+            ),
+            ListTile(
+              title: Text(l10n.autofillSaveDatabase),
+              subtitle: Text(session?.file.name ?? ''),
+            ),
+            ListTile(
+              title: Text(l10n.autofillSavePassword),
+              subtitle: const Text('••••••••'),
+            ),
+            if (_error != null)
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    describeSaveError(l10n, _error!),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                  Text(l10n.autofillSaveRetry),
+                ],
+              ),
+            if (_saving) const LinearProgressIndicator(),
+            if (rememberApp) Text(l10n.autofillRememberAppSignature),
+            FilledButton(
               onPressed: _saving || _attempted
                   ? null
-                  : () => _save(domain: selectedDomain, rememberApp: true),
-              child: Text(l10n.autofillSaveAndRememberApp),
+                  : () => _save(domain: selectedDomain, rememberApp: false),
+              child: Text(l10n.autofillSaveConfirm),
             ),
-          TextButton(
-            onPressed: _saving
-                ? null
-                : () =>
-                      ref.read(autofillPickViewModelProvider.notifier).cancel(),
-            child: Text(l10n.autofillClose),
-          ),
-        ],
+            if (rememberApp)
+              OutlinedButton(
+                onPressed: _saving || _attempted
+                    ? null
+                    : () => _save(domain: selectedDomain, rememberApp: true),
+                child: Text(l10n.autofillSaveAndRememberApp),
+              ),
+            TextButton(
+              onPressed: _saving
+                  ? null
+                  : () => ref
+                        .read(autofillPickViewModelProvider.notifier)
+                        .cancel(),
+              child: Text(l10n.autofillClose),
+            ),
+          ],
+        ),
       ),
     );
   }

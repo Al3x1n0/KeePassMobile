@@ -478,223 +478,230 @@ class _EntryEditFormState extends ConsumerState<_EntryEditForm> {
         body: Form(
           key: _formKey,
           onChanged: () => setState(() {}),
-          child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.m),
-            children: [
-              if (busy) ...[
-                Semantics(
-                  liveRegion: true,
-                  label: l10n.saving,
-                  child: const LinearProgressIndicator(),
-                ),
-                const SizedBox(height: AppSpacing.m),
-              ],
-              if (state case AsyncError(:final error)) ...[
-                Semantics(
-                  liveRegion: true,
-                  child: Text(
-                    describeSaveError(l10n, error),
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.error,
+          child: Builder(
+            builder: (context) => ListView(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.m + MediaQuery.paddingOf(context).left,
+                AppSpacing.m,
+                AppSpacing.m + MediaQuery.paddingOf(context).right,
+                AppSpacing.m + MediaQuery.paddingOf(context).bottom,
+              ),
+              children: [
+                if (busy) ...[
+                  Semantics(
+                    liveRegion: true,
+                    label: l10n.saving,
+                    child: const LinearProgressIndicator(),
+                  ),
+                  const SizedBox(height: AppSpacing.m),
+                ],
+                if (state case AsyncError(:final error)) ...[
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      describeSaveError(l10n, error),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.m),
-              ],
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: _existingIcon(ref) ?? Icon(kdbxIconData(_icon)),
-                title: Text(l10n.entryIcon),
-                subtitle: Text(l10n.entryEditChooseIcon),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: busy ? null : _chooseIcon,
-              ),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  color == null ? Icons.format_color_reset : Icons.circle,
-                  color: color?.color,
-                ),
-                title: Text(l10n.entryColor),
-                subtitle: Text(color?.label(l10n) ?? l10n.entryColorNone),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: busy ? null : _chooseColor,
-              ),
-              _textField(
-                _title,
-                l10n.entryTitle,
-                enabled: !busy,
-                sensitive: sensitive(
-                  EntryFields.title,
-                  memoryProtection?.title,
-                ),
-              ),
-              if (show(EntryFields.userName, _userName.text.isNotEmpty))
-                _textField(
-                  _userName,
-                  l10n.entryUserName,
-                  enabled: !busy,
-                  sensitive: sensitive(
-                    EntryFields.userName,
-                    memoryProtection?.userName,
-                  ),
-                ),
-              if (show(EntryFields.password, _password.text.isNotEmpty))
-                _textField(
-                  _password,
-                  l10n.entryPassword,
-                  enabled: !busy,
-                  obscure: _obscurePassword,
-                  sensitive: true,
-                  keyboardType: TextInputType.visiblePassword,
-                  suffix: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        tooltip: l10n.entryEditGenerate,
-                        icon: const Icon(Icons.casino_outlined),
-                        onPressed: busy ? null : _openGenerator,
-                      ),
-                      IconButton(
-                        tooltip: _obscurePassword
-                            ? l10n.entryShow
-                            : l10n.entryHide,
-                        icon: Icon(
-                          _obscurePassword
-                              ? Icons.visibility
-                              : Icons.visibility_off,
-                        ),
-                        onPressed: () => setState(
-                          () => _obscurePassword = !_obscurePassword,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              if (show(EntryFields.url, _url.text.isNotEmpty))
-                _textField(
-                  _url,
-                  l10n.entryUrl,
-                  enabled: !busy,
-                  sensitive: true,
-                  keyboardType: TextInputType.url,
-                ),
-              if (show('@override', _overrideUrl.text.isNotEmpty))
-                _textField(
-                  _overrideUrl,
-                  l10n.entryOverrideUrl,
-                  enabled: !busy,
-                  sensitive: true,
-                ),
-              if (show(EntryFields.notes, _notes.text.isNotEmpty))
-                _textField(
-                  _notes,
-                  l10n.entryNotes,
-                  enabled: !busy,
-                  sensitive: sensitive(
-                    EntryFields.notes,
-                    memoryProtection?.notes,
-                  ),
-                  maxLength: AppLimits.notes,
-                  multiline: true,
-                ),
-              if (show('@tags', _tags.text.isNotEmpty))
-                _textField(
-                  _tags,
-                  l10n.entryTags,
-                  enabled: !busy,
-                  helper: l10n.entryEditTagsHint,
-                ),
-              if (show('@exp_date', _expires))
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.entryExpires),
-                  value: _expires,
-                  onChanged: busy ? null : _toggleExpires,
-                ),
-              if (_expires)
+                  const SizedBox(height: AppSpacing.m),
+                ],
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.event_outlined),
-                  title: Text(l10n.entryEditExpiryDate),
-                  subtitle: Text(formatDateTime(context, _expiry!)),
-                  onTap: busy ? null : _pickExpiry,
+                  leading: _existingIcon(ref) ?? Icon(kdbxIconData(_icon)),
+                  title: Text(l10n.entryIcon),
+                  subtitle: Text(l10n.entryEditChooseIcon),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: busy ? null : _chooseIcon,
                 ),
-              if (template != null && !_showAllTemplateFields)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    color == null ? Icons.format_color_reset : Icons.circle,
+                    color: color?.color,
+                  ),
+                  title: Text(l10n.entryColor),
+                  subtitle: Text(color?.label(l10n) ?? l10n.entryColorNone),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: busy ? null : _chooseColor,
+                ),
+                _textField(
+                  _title,
+                  l10n.entryTitle,
+                  enabled: !busy,
+                  sensitive: sensitive(
+                    EntryFields.title,
+                    memoryProtection?.title,
+                  ),
+                ),
+                if (show(EntryFields.userName, _userName.text.isNotEmpty))
+                  _textField(
+                    _userName,
+                    l10n.entryUserName,
+                    enabled: !busy,
+                    sensitive: sensitive(
+                      EntryFields.userName,
+                      memoryProtection?.userName,
+                    ),
+                  ),
+                if (show(EntryFields.password, _password.text.isNotEmpty))
+                  _textField(
+                    _password,
+                    l10n.entryPassword,
+                    enabled: !busy,
+                    obscure: _obscurePassword,
+                    sensitive: true,
+                    keyboardType: TextInputType.visiblePassword,
+                    suffix: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: l10n.entryEditGenerate,
+                          icon: const Icon(Icons.casino_outlined),
+                          onPressed: busy ? null : _openGenerator,
+                        ),
+                        IconButton(
+                          tooltip: _obscurePassword
+                              ? l10n.entryShow
+                              : l10n.entryHide,
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility
+                                : Icons.visibility_off,
+                          ),
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (show(EntryFields.url, _url.text.isNotEmpty))
+                  _textField(
+                    _url,
+                    l10n.entryUrl,
+                    enabled: !busy,
+                    sensitive: true,
+                    keyboardType: TextInputType.url,
+                  ),
+                if (show('@override', _overrideUrl.text.isNotEmpty))
+                  _textField(
+                    _overrideUrl,
+                    l10n.entryOverrideUrl,
+                    enabled: !busy,
+                    sensitive: true,
+                  ),
+                if (show(EntryFields.notes, _notes.text.isNotEmpty))
+                  _textField(
+                    _notes,
+                    l10n.entryNotes,
+                    enabled: !busy,
+                    sensitive: sensitive(
+                      EntryFields.notes,
+                      memoryProtection?.notes,
+                    ),
+                    maxLength: AppLimits.notes,
+                    multiline: true,
+                  ),
+                if (show('@tags', _tags.text.isNotEmpty))
+                  _textField(
+                    _tags,
+                    l10n.entryTags,
+                    enabled: !busy,
+                    helper: l10n.entryEditTagsHint,
+                  ),
+                if (show('@exp_date', _expires))
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.entryExpires),
+                    value: _expires,
+                    onChanged: busy ? null : _toggleExpires,
+                  ),
+                if (_expires)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.event_outlined),
+                    title: Text(l10n.entryEditExpiryDate),
+                    subtitle: Text(formatDateTime(context, _expiry!)),
+                    onTap: busy ? null : _pickExpiry,
+                  ),
+                if (template != null && !_showAllTemplateFields)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: busy
+                          ? null
+                          : () => setState(() => _showAllTemplateFields = true),
+                      icon: const Icon(Icons.unfold_more),
+                      label: Text(l10n.templateShowAllFields),
+                    ),
+                  ),
+                for (final (index, field) in _custom.indexed)
+                  if (!_hideTemplateReference(field))
+                    _customField(l10n, index, field, enabled: !busy),
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: TextButton.icon(
                     onPressed: busy
                         ? null
-                        : () => setState(() => _showAllTemplateFields = true),
-                    icon: const Icon(Icons.unfold_more),
-                    label: Text(l10n.templateShowAllFields),
-                  ),
-                ),
-              for (final (index, field) in _custom.indexed)
-                if (!_hideTemplateReference(field))
-                  _customField(l10n, index, field, enabled: !busy),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: busy
-                      ? null
-                      : () => setState(
-                          () => _custom.add(
-                            _CustomFieldControllers(
-                              const CustomFieldDraft(
-                                key: '',
-                                value: '',
-                                protected: false,
+                        : () => setState(
+                            () => _custom.add(
+                              _CustomFieldControllers(
+                                const CustomFieldDraft(
+                                  key: '',
+                                  value: '',
+                                  protected: false,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                  icon: const Icon(Icons.add),
-                  label: Text(l10n.entryEditAddField),
-                ),
-              ),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: busy ? null : _setupTotp,
-                  icon: const Icon(Icons.timer_outlined),
-                  label: Text(l10n.entryEditTotpSetup),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.m),
-              Semantics(
-                header: true,
-                child: Text(
-                  l10n.entryAttachments,
-                  style: theme.textTheme.titleSmall,
-                ),
-              ),
-              for (final (index, attachment) in _attachments.indexed)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.attach_file),
-                  title: Text(attachment.name),
-                  subtitle: Text(
-                    formatBytes(context, _attachmentSize(attachment)),
-                  ),
-                  trailing: IconButton(
-                    tooltip: l10n.entryEditAttachmentRemove,
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: busy
-                        ? null
-                        : () => setState(() => _attachments.removeAt(index)),
+                    icon: const Icon(Icons.add),
+                    label: Text(l10n.entryEditAddField),
                   ),
                 ),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton.icon(
-                  onPressed: busy ? null : _addAttachment,
-                  icon: const Icon(Icons.attach_file),
-                  label: Text(l10n.entryEditAttachmentAdd),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: busy ? null : _setupTotp,
+                    icon: const Icon(Icons.timer_outlined),
+                    label: Text(l10n.entryEditTotpSetup),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: AppSpacing.m),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.entryAttachments,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
+                for (final (index, attachment) in _attachments.indexed)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.attach_file),
+                    title: Text(attachment.name),
+                    subtitle: Text(
+                      formatBytes(context, _attachmentSize(attachment)),
+                    ),
+                    trailing: IconButton(
+                      tooltip: l10n.entryEditAttachmentRemove,
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: busy
+                          ? null
+                          : () => setState(() => _attachments.removeAt(index)),
+                    ),
+                  ),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: busy ? null : _addAttachment,
+                    icon: const Icon(Icons.attach_file),
+                    label: Text(l10n.entryEditAttachmentAdd),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

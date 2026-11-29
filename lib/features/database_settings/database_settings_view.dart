@@ -185,127 +185,138 @@ class _DatabaseSettingsViewState extends ConsumerState<DatabaseSettingsView> {
       ),
       body: Form(
         key: _form,
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.m),
-          children: [
-            _text(_name, l10n.dbSettingsName, enabled: !busy),
-            _text(
-              _rootName,
-              l10n.dbSettingsRootGroupName,
-              enabled: !busy,
-              validator: (_) =>
-                  _newRootGroupName == '' ? l10n.groupNameRequired : null,
+        child: Builder(
+          builder: (context) => ListView(
+            padding: EdgeInsets.fromLTRB(
+              AppSpacing.m + MediaQuery.paddingOf(context).left,
+              AppSpacing.m,
+              AppSpacing.m + MediaQuery.paddingOf(context).right,
+              AppSpacing.m + MediaQuery.paddingOf(context).bottom,
             ),
-            _text(_defaultUser, l10n.dbSettingsDefaultUserName, enabled: !busy),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.dbSettingsRecycleBin),
-              value: _recycleBin,
-              onChanged: busy ? null : (v) => setState(() => _recycleBin = v),
-            ),
-            _number(
-              _historyItems,
-              l10n.dbSettingsHistoryMaxItems,
-              _Limits.historyItems,
-              enabled: !busy,
-              optional: true,
-            ),
-            _number(
-              _historySize,
-              l10n.dbSettingsHistoryMaxSize,
-              _Limits.historySizeMiB,
-              enabled: !busy,
-              optional: true,
-            ),
-            _templatesGroupChoice(l10n, enabled: !busy),
-            _BiometricUnlockTile(enabled: !busy),
-            const SizedBox(height: AppSpacing.m),
-            Text(
-              l10n.dbSettingsEncryption(_initial.kdbxVersion),
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: AppSpacing.s),
-            _choice(
-              l10n.dbSettingsCipher,
-              _cipher,
-              {
-                for (final c in _initial.allowedCiphers)
-                  c: _cipherLabel(l10n, c),
-              },
-              enabled: !busy,
-              onChanged: (c) => setState(() => _cipher = c),
-            ),
-            _choice(
-              l10n.dbSettingsKdf,
-              _kdfId,
-              {for (final k in _initial.allowedKdfs) k: _kdfLabel(l10n, k)},
-              enabled: kdfEditable,
-              onChanged: (k) => setState(() => _kdfId = k),
-            ),
-            if (!busy && !kdfEditable)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.m),
-                child: Text(
-                  l10n.dbSettingsKdfLocked,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
+            children: [
+              _text(_name, l10n.dbSettingsName, enabled: !busy),
+              _text(
+                _rootName,
+                l10n.dbSettingsRootGroupName,
+                enabled: !busy,
+                validator: (_) =>
+                    _newRootGroupName == '' ? l10n.groupNameRequired : null,
               ),
-            if (_kdfId == KdfId.aes)
-              _number(
-                _rounds,
-                l10n.dbSettingsRounds,
-                _Limits.rounds,
-                enabled: kdfEditable,
-              )
-            else ...[
-              _number(
-                _memory,
-                l10n.dbSettingsMemory,
-                _Limits.memoryMiB,
-                enabled: kdfEditable,
+              _text(
+                _defaultUser,
+                l10n.dbSettingsDefaultUserName,
+                enabled: !busy,
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.dbSettingsRecycleBin),
+                value: _recycleBin,
+                onChanged: busy ? null : (v) => setState(() => _recycleBin = v),
               ),
               _number(
-                _iterations,
-                l10n.dbSettingsIterations,
-                _Limits.iterations,
-                enabled: kdfEditable,
+                _historyItems,
+                l10n.dbSettingsHistoryMaxItems,
+                _Limits.historyItems,
+                enabled: !busy,
+                optional: true,
               ),
               _number(
-                _parallelism,
-                l10n.dbSettingsParallelism,
-                _Limits.parallelism,
+                _historySize,
+                l10n.dbSettingsHistoryMaxSize,
+                _Limits.historySizeMiB,
+                enabled: !busy,
+                optional: true,
+              ),
+              _templatesGroupChoice(l10n, enabled: !busy),
+              _BiometricUnlockTile(enabled: !busy),
+              const SizedBox(height: AppSpacing.m),
+              Text(
+                l10n.dbSettingsEncryption(_initial.kdbxVersion),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: AppSpacing.s),
+              _choice(
+                l10n.dbSettingsCipher,
+                _cipher,
+                {
+                  for (final c in _initial.allowedCiphers)
+                    c: _cipherLabel(l10n, c),
+                },
+                enabled: !busy,
+                onChanged: (c) => setState(() => _cipher = c),
+              ),
+              _choice(
+                l10n.dbSettingsKdf,
+                _kdfId,
+                {for (final k in _initial.allowedKdfs) k: _kdfLabel(l10n, k)},
                 enabled: kdfEditable,
+                onChanged: (k) => setState(() => _kdfId = k),
               ),
-            ],
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: busy ? null : _measure,
-                icon: const Icon(Icons.timer_outlined),
-                label: Text(l10n.dbSettingsMeasure),
-              ),
-            ),
-            if (measured != null)
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  l10n.dbSettingsMeasured(
-                    NumberFormat.decimalPatternDigits(
-                      locale: Localizations.localeOf(context).toString(),
-                      decimalDigits: 1,
-                    ).format(measured.inMilliseconds / 1000),
+              if (!busy && !kdfEditable)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.m),
+                  child: Text(
+                    l10n.dbSettingsKdfLocked,
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
+              if (_kdfId == KdfId.aes)
+                _number(
+                  _rounds,
+                  l10n.dbSettingsRounds,
+                  _Limits.rounds,
+                  enabled: kdfEditable,
+                )
+              else ...[
+                _number(
+                  _memory,
+                  l10n.dbSettingsMemory,
+                  _Limits.memoryMiB,
+                  enabled: kdfEditable,
+                ),
+                _number(
+                  _iterations,
+                  l10n.dbSettingsIterations,
+                  _Limits.iterations,
+                  enabled: kdfEditable,
+                ),
+                _number(
+                  _parallelism,
+                  l10n.dbSettingsParallelism,
+                  _Limits.parallelism,
+                  enabled: kdfEditable,
+                ),
+              ],
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  onPressed: busy ? null : _measure,
+                  icon: const Icon(Icons.timer_outlined),
+                  label: Text(l10n.dbSettingsMeasure),
+                ),
               ),
-            FormStatus(
-              busy: busy,
-              busyText: l10n.saving,
-              error: switch (state) {
-                AsyncError(:final error) => describeSaveError(l10n, error),
-                _ => null,
-              },
-            ),
-          ],
+              if (measured != null)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    l10n.dbSettingsMeasured(
+                      NumberFormat.decimalPatternDigits(
+                        locale: Localizations.localeOf(context).toString(),
+                        decimalDigits: 1,
+                      ).format(measured.inMilliseconds / 1000),
+                    ),
+                  ),
+                ),
+              FormStatus(
+                busy: busy,
+                busyText: l10n.saving,
+                error: switch (state) {
+                  AsyncError(:final error) => describeSaveError(l10n, error),
+                  _ => null,
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
