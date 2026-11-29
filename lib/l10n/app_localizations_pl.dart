@@ -1818,4 +1818,8 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get recycleBinEmptyConfirm => 'Opróżnij';
+
+  @override
+  String get errorSaveRecovery =>
+      'Oryginalny plik może być niekompletny lub uszkodzony. Przed zamknięciem wyeksportuj sprawdzoną zaszyfrowaną kopię. W Androidzie prywatna kopia odzyskiwania jest zachowywana do zweryfikowania zapisu.';
 }

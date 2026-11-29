@@ -229,6 +229,29 @@ class CachedDatabaseStorage extends FileStorage {
       base.write(ref, bytes, expectedVersion: expectedVersion);
 
   @override
+  Future<void> writeDatabase(
+    FileRef ref,
+    Uint8List bytes,
+    StoredFile? previous, {
+    String? recoveryHash,
+    void Function()? checkBeforeWrite,
+  }) => base.writeDatabase(
+    ref,
+    bytes,
+    previous,
+    recoveryHash: recoveryHash,
+    checkBeforeWrite: checkBeforeWrite,
+  );
+
+  @override
+  Future<Uint8List?> readDatabaseRecovery(FileRef ref) =>
+      base.readDatabaseRecovery(ref);
+
+  @override
+  Future<void> confirmDatabase(FileRef ref, Uint8List bytes) =>
+      base.confirmDatabase(ref, bytes);
+
+  @override
   Future<FileRef?> create({
     required String suggestedName,
     required Uint8List bytes,
@@ -390,7 +413,12 @@ class CachedDatabaseStorage extends FileStorage {
   }) async {
     if (previous is! CachedDatabaseRead) {
       checkBeforeUpload?.call();
-      await base.write(file, bytes, expectedVersion: previous?.version);
+      await base.writeDatabase(
+        file,
+        bytes,
+        previous,
+        checkBeforeWrite: checkBeforeUpload,
+      );
       return const RemoteCacheStatus();
     }
     final remote = previous.remote;
@@ -398,7 +426,12 @@ class CachedDatabaseStorage extends FileStorage {
     if (!previous.status.available) {
       if (remote == null) throw const RemoteCacheUnavailableException();
       checkBeforeUpload?.call();
-      await base.write(file, bytes, expectedVersion: remote.version);
+      await base.writeDatabase(
+        file,
+        bytes,
+        remote,
+        checkBeforeWrite: checkBeforeUpload,
+      );
       return previous.status;
     }
     final baseHash = remote == null ? old!.baseHash : _hash(remote.bytes);
@@ -414,7 +447,12 @@ class CachedDatabaseStorage extends FileStorage {
     } on RemoteCacheUnavailableException catch (error) {
       if (remote == null) rethrow;
       checkBeforeUpload?.call();
-      await base.write(file, bytes, expectedVersion: remote.version);
+      await base.writeDatabase(
+        file,
+        bytes,
+        remote,
+        checkBeforeWrite: checkBeforeUpload,
+      );
       return RemoteCacheStatus(available: false, error: error);
     }
     if (remote == null) {
@@ -422,7 +460,12 @@ class CachedDatabaseStorage extends FileStorage {
     }
     checkBeforeUpload?.call();
     try {
-      await base.write(file, bytes, expectedVersion: remote.version);
+      await base.writeDatabase(
+        file,
+        bytes,
+        remote,
+        checkBeforeWrite: checkBeforeUpload,
+      );
     } on Object catch (error) {
       return RemoteCacheStatus(pending: true, error: error);
     }

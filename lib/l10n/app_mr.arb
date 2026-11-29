@@ -529,5 +529,6 @@
   "generatorCustomSeparator": "सानुकूल विभाजक",
   "recycleBinEmpty": "कचरापेटी रिकामी करा",
   "recycleBinEmptyDescription": "कचरापेटीतील सर्व नोंदी आणि उपगट कायमचे हटवले जातील. ही कृती पूर्ववत करता येणार नाही.",
-  "recycleBinEmptyConfirm": "रिकामी करा"
+  "recycleBinEmptyConfirm": "रिकामी करा",
+  "errorSaveRecovery": "मूळ फाइल अपूर्ण किंवा खराब असू शकते. बंद करण्यापूर्वी पडताळलेली कूटबद्ध प्रत आत्ताच निर्यात करा. Android वर जतन पडताळले जाईपर्यंत खाजगी पुनर्प्राप्ती प्रत ठेवली जाते."
 }

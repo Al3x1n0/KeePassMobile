@@ -1793,4 +1793,8 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get recycleBinEmptyConfirm => 'খালি করুন';
+
+  @override
+  String get errorSaveRecovery =>
+      'মূল ফাইলটি অসম্পূর্ণ বা ক্ষতিগ্রস্ত হতে পারে। বন্ধ করার আগে যাচাইকৃত এনক্রিপ্ট করা কপিটি এখনই রপ্তানি করুন। Android-এ সংরক্ষণ যাচাই না হওয়া পর্যন্ত একটি ব্যক্তিগত পুনরুদ্ধার কপি রাখা হয়।';
 }

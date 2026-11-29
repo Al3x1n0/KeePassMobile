@@ -120,17 +120,20 @@ class KdbxGroup extends KdbxItem {
   @override
   merge(MergeObjectMap objectMap) {
     final remoteGroup = objectMap.remoteItems[uuid];
-    if (remoteGroup is! KdbxGroup) {
-      return;
-    }
-
-    if (times.modification.isBefore(remoteGroup.times.modification)) {
+    if (remoteGroup is KdbxGroup &&
+        times.modification.isBefore(remoteGroup.times.modification)) {
+      final location = times.locationChange;
       _copyFrom(remoteGroup);
+      if (location.isAfter(times.locationChange)) {
+        times.locationChange = location;
+      }
     }
 
     MergeUtils.mergeCollection(
       parent: this,
-      remoteParent: remoteGroup,
+      remoteParent: remoteGroup is KdbxGroup
+          ? remoteGroup
+          : KdbxGroup.copyFrom(this, uuid),
       objectMap: objectMap,
     );
 

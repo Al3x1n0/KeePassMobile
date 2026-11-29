@@ -1797,4 +1797,8 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get recycleBinEmptyConfirm => 'Boşalt';
+
+  @override
+  String get errorSaveRecovery =>
+      'Asıl dosya eksik veya hasarlı olabilir. Kapatmadan önce doğrulanmış şifreli kopyayı şimdi dışa aktarın. Android’de özel kurtarma kopyası, bir kayıt doğrulanana kadar saklanır.';
 }

@@ -529,5 +529,6 @@
   "generatorCustomSeparator": "اپنی مرضی کا جداکار",
   "recycleBinEmpty": "ردی کی ٹوکری خالی کریں",
   "recycleBinEmptyDescription": "ردی کی ٹوکری کے تمام اندراجات اور ذیلی گروپ مستقل طور پر حذف ہو جائیں گے۔ یہ عمل واپس نہیں ہو سکتا۔",
-  "recycleBinEmptyConfirm": "خالی کریں"
+  "recycleBinEmptyConfirm": "خالی کریں",
+  "errorSaveRecovery": "اصل فائل نامکمل یا خراب ہو سکتی ہے۔ بند کرنے سے پہلے تصدیق شدہ خفیہ نقل ابھی برآمد کریں۔ Android پر نجی بازیابی نقل محفوظ رہتی ہے جب تک محفوظ کرنے کی تصدیق نہ ہو جائے۔"
 }

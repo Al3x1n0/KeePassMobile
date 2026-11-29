@@ -3314,6 +3314,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Empty'**
   String get recycleBinEmptyConfirm;
+
+  /// No description provided for @errorSaveRecovery.
+  ///
+  /// In en, this message translates to:
+  /// **'The original file may be incomplete or damaged. Export the verified encrypted copy now before closing. A private recovery copy is retained on Android until a save is verified.'**
+  String get errorSaveRecovery;
 }
 
 class _AppLocalizationsDelegate

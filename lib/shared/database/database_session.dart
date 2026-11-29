@@ -14,6 +14,7 @@ import '../storage/file_storage.dart';
 import '../storage/recent_passwords_store.dart';
 import '../storage/remote_cache.dart';
 import '../storage/remote_storage.dart';
+import '../storage/webdav_client.dart';
 
 /// Database aperto. Esiste solo in memoria (SEC-02).
 @immutable
@@ -96,6 +97,16 @@ final class DatabaseBusyException implements Exception {
   const DatabaseBusyException();
 }
 
+/// La destinazione non è stata confermata: la copia cifrata va esportata.
+final class DatabaseSaveRecoveryException implements Exception {
+  const DatabaseSaveRecoveryException();
+}
+
+typedef DatabaseRecoveryHandler = Future<void> Function(FileRef, Uint8List);
+final databaseRecoveryHandlerProvider = Provider<DatabaseRecoveryHandler>(
+  (_) => (_, _) async {},
+);
+
 /// Sessione del database aperto; `null` quando nessun database è sbloccato.
 final databaseSessionProvider =
     NotifierProvider<DatabaseSessionNotifier, DatabaseSession?>(
@@ -104,6 +115,8 @@ final databaseSessionProvider =
 
 class DatabaseSessionNotifier extends Notifier<DatabaseSession?> {
   bool _saving = false;
+  bool _recovering = false;
+  bool get isRecovering => _recovering;
   _DatabaseSaveWorker? _saveWorker;
   KdbxDatabase? _stagedDatabase;
   final _openingDatabases = <KdbxDatabase>{};
@@ -368,7 +381,8 @@ class DatabaseSessionNotifier extends Notifier<DatabaseSession?> {
       _stagedDatabase = database;
       requireCurrentSession();
       RemoteCacheStatus cacheStatus = const RemoteCacheStatus();
-      if (storage is CachedDatabaseStorage) {
+      if (storage is CachedDatabaseStorage &&
+          RemoteStorage.handles(session.file)) {
         cacheStatus = await storage.writeAfterRead(
           session.file,
           bytes,
@@ -376,11 +390,44 @@ class DatabaseSessionNotifier extends Notifier<DatabaseSession?> {
           checkBeforeUpload: requireCurrentSession,
         );
       } else {
-        await storage.write(
-          session.file,
-          bytes,
-          expectedVersion: current?.version,
-        );
+        try {
+          await storage.writeDatabase(
+            session.file,
+            bytes,
+            current,
+            recoveryHash: session.fileHash,
+            checkBeforeWrite: requireCurrentSession,
+          );
+          if (!RemoteStorage.handles(session.file)) {
+            final written = await storage.read(session.file);
+            if (!listEquals(written.bytes, bytes)) {
+              throw const FileWriteException();
+            }
+            requireCurrentSession();
+            await verifyWrittenDatabase(written.bytes, database);
+            requireCurrentSession();
+            await storage.confirmDatabase(session.file, bytes);
+          }
+        } on Object catch (error) {
+          if (RemoteStorage.handles(session.file) ||
+              error is RemoteConflictException ||
+              error is DatabaseLockedException) {
+            rethrow;
+          }
+          _recovering = true;
+          try {
+            if (ref.mounted) {
+              await ref.read(databaseRecoveryHandlerProvider)(
+                session.file,
+                bytes,
+              );
+            }
+          } finally {
+            _recovering = false;
+            bytes.fillRange(0, bytes.length, 0);
+          }
+          throw const DatabaseSaveRecoveryException();
+        }
       }
       if (!ref.mounted) return true;
       // Bloccato durante il salvataggio: il file è scritto, la sessione resta
@@ -532,10 +579,11 @@ Future<void> verifyWrittenDatabase(Uint8List bytes, KdbxDatabase database) {
   if (key == null) throw StateError('database mai salvato');
   return Isolate.run(() async {
     AppCryptoEngine.install();
-    await KdbxDatabase.fromBytes(
+    final verified = await KdbxDatabase.fromBytes(
       data: bytes,
       credentials: KdbxCredentials.fromTransformedKey(key),
     );
+    verified.clearSensitiveData();
   });
 }
 

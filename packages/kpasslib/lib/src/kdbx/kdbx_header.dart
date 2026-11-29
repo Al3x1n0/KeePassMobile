@@ -678,7 +678,8 @@ class KdbxHeader {
   }
 
   _readBinary(List<int> bytes) {
-    final isProtected = bytes.first.isEven;
+    if (bytes.isEmpty) throw FileCorruptedError('Empty binary field');
+    final isProtected = bytes.first == 1;
     final data = bytes.slice(1); // Actual data comes after the flag byte
 
     final binary = isProtected

@@ -1798,4 +1798,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get recycleBinEmptyConfirm => 'Empty';
+
+  @override
+  String get errorSaveRecovery =>
+      'The original file may be incomplete or damaged. Export the verified encrypted copy now before closing. A private recovery copy is retained on Android until a save is verified.';
 }

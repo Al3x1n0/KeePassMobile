@@ -133,12 +133,7 @@ class UnlockViewModel extends AsyncNotifier<void> {
         .lockGeneration;
     final storage = ref.read(fileStorageProvider);
     final databaseStorage = ref.read(databaseFileStorageProvider);
-    final database = databaseStorage is CachedDatabaseStorage
-        ? await databaseStorage.readForUnlock(
-            args.database,
-            offlineOnly: args.offline,
-          )
-        : await _load(databaseStorage, args.database);
+    final database = await _loadDatabase(databaseStorage, args);
 
     StoredFile? keyFile;
     if (args.keyFile case final picked?) {
@@ -189,12 +184,7 @@ class UnlockViewModel extends AsyncNotifier<void> {
         .read(databaseSessionProvider.notifier)
         .lockGeneration;
     final databaseStorage = ref.read(databaseFileStorageProvider);
-    final database = databaseStorage is CachedDatabaseStorage
-        ? await databaseStorage.readForUnlock(
-            args.database,
-            offlineOnly: args.offline,
-          )
-        : await _load(databaseStorage, args.database);
+    final database = await _loadDatabase(databaseStorage, args);
     final key = await ref
         .read(biometricKeyStoreProvider)
         .read(args.database.ref, texts: texts);
@@ -367,6 +357,25 @@ class UnlockViewModel extends AsyncNotifier<void> {
       }
     }
     return true;
+  }
+
+  Future<StoredFile> _loadDatabase(FileStorage storage, UnlockArgs args) async {
+    final sessions = ref.read(databaseSessionProvider.notifier);
+    final generation = sessions.lockGeneration;
+    final recovery = await storage.readDatabaseRecovery(args.database.ref);
+    if (!ref.mounted || sessions.lockGeneration != generation) {
+      throw const DatabaseLockedException();
+    }
+    if (recovery != null) {
+      await ref.read(databaseRecoveryHandlerProvider)(
+        args.database.ref,
+        recovery,
+      );
+      return StoredFile(ref: args.database.ref, bytes: recovery);
+    }
+    return storage is CachedDatabaseStorage
+        ? storage.readForUnlock(args.database, offlineOnly: args.offline)
+        : _load(storage, args.database);
   }
 
   static Future<StoredFile> _load(FileStorage storage, PickedFile file) async =>

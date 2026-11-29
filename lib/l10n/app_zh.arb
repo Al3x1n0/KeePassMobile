@@ -529,5 +529,6 @@
   "generatorCustomSeparator": "自定义分隔符",
   "recycleBinEmpty": "清空回收站",
   "recycleBinEmptyDescription": "回收站中的所有条目和子群组都将被永久删除。此操作无法撤销。",
-  "recycleBinEmptyConfirm": "清空"
+  "recycleBinEmptyConfirm": "清空",
+  "errorSaveRecovery": "原文件可能不完整或已损坏。关闭前请立即导出经过验证的加密副本。Android 会保留私有恢复副本，直到保存通过验证。"
 }

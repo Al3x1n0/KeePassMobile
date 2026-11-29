@@ -1831,4 +1831,8 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get recycleBinEmptyConfirm => 'Vider';
+
+  @override
+  String get errorSaveRecovery =>
+      'Le fichier original peut être incomplet ou endommagé. Exportez la copie chiffrée vérifiée avant de fermer. Sur Android, une copie privée de récupération est conservée jusqu’à la vérification d’un enregistrement.';
 }

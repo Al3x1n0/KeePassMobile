@@ -1798,4 +1798,8 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get recycleBinEmptyConfirm => 'خالی کریں';
+
+  @override
+  String get errorSaveRecovery =>
+      'اصل فائل نامکمل یا خراب ہو سکتی ہے۔ بند کرنے سے پہلے تصدیق شدہ خفیہ نقل ابھی برآمد کریں۔ Android پر نجی بازیابی نقل محفوظ رہتی ہے جب تک محفوظ کرنے کی تصدیق نہ ہو جائے۔';
 }

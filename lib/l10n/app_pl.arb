@@ -529,5 +529,6 @@
   "generatorCustomSeparator": "Własny separator",
   "recycleBinEmpty": "Opróżnij kosz",
   "recycleBinEmptyDescription": "Wszystkie wpisy i podgrupy w koszu zostaną trwale usunięte. Tej czynności nie można cofnąć.",
-  "recycleBinEmptyConfirm": "Opróżnij"
+  "recycleBinEmptyConfirm": "Opróżnij",
+  "errorSaveRecovery": "Oryginalny plik może być niekompletny lub uszkodzony. Przed zamknięciem wyeksportuj sprawdzoną zaszyfrowaną kopię. W Androidzie prywatna kopia odzyskiwania jest zachowywana do zweryfikowania zapisu."
 }

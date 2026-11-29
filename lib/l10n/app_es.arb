@@ -529,5 +529,6 @@
   "generatorCustomSeparator": "Separador personalizado",
   "recycleBinEmpty": "Vaciar papelera",
   "recycleBinEmptyDescription": "Todas las entradas y los subgrupos de la papelera se eliminarán definitivamente. Esta acción no se puede deshacer.",
-  "recycleBinEmptyConfirm": "Vaciar"
+  "recycleBinEmptyConfirm": "Vaciar",
+  "errorSaveRecovery": "El archivo original puede estar incompleto o dañado. Exporta ahora la copia cifrada verificada antes de cerrar. En Android se conserva una copia privada de recuperación hasta que se verifique un guardado."
 }

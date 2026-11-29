@@ -2,6 +2,15 @@ import 'package:kpasslib/kpasslib.dart';
 
 ///A map of objects to merge.
 class MergeObjectMap {
+  /// The items whose remote location wins the merge.
+  final remoteWins = <KdbxUuid>{};
+
+  /// The mapping from remote binary IDs to local binary IDs.
+  final binaryIds = <int, int>{};
+
+  /// The selected parent UUID for each item before traversal starts.
+  final parents = <KdbxUuid, KdbxUuid?>{};
+
   /// The local items.
   final items = <KdbxUuid, KdbxItem>{};
 
@@ -23,34 +32,35 @@ abstract final class MergeUtils {
     required MergeObjectMap objectMap,
   }) {
     final newItems = <KdbxItem>[];
-
-    for (final item in parent.children.where(
-      // item deleted
-      (i) => !objectMap.deleted.contains(i.uuid),
-    )) {
-      final remoteItem = objectMap.remoteItems[item.uuid];
-      if (remoteItem == null ||
-          !remoteItem.times.locationChange.isAfter(item.times.locationChange)) {
-        // item added locally or is not changed/moved to this group locally later than remote
-        newItems.add(item);
+    final seen = <KdbxUuid>{};
+    for (final source in [
+      ...parent.children
+          .where((item) => !objectMap.remoteWins.contains(item.uuid)),
+      ...remoteParent.children
+          .where((item) => objectMap.remoteWins.contains(item.uuid)),
+    ]) {
+      if (!seen.add(source.uuid) ||
+          objectMap.deleted.contains(source.uuid) ||
+          objectMap.parents[source.uuid] != parent.uuid) {
+        continue;
       }
-    }
-
-    for (final remoteItem in remoteParent.children.where(
-      // item deleted or already processed as a local one
-      (i) => !objectMap.deleted.contains(i.uuid),
-    )) {
-      final item = objectMap.items[remoteItem.uuid];
+      var item = objectMap.items[source.uuid];
       if (item == null) {
-        // item created remotely
-        newItems.add(
-          (KdbxItem.copyFrom(remoteItem, remoteItem.uuid)..parent = parent),
-        );
-      } else if (remoteItem.times.locationChange
-          .isAfter(item.times.locationChange)) {
-        // item moved to this group remotely later than local
-        newItems.add(item..parent = parent);
+        item = KdbxItem.copyFrom(source, source.uuid);
+        if (item is KdbxEntry && source is KdbxEntry) {
+          item.binaries = {
+            for (final entry in source.binaries.entries)
+              entry.key: BinaryReference(objectMap.binaryIds[entry.value.id] ??
+                  (throw FileCorruptedError('Missing binary reference'))),
+          };
+        }
+        objectMap.items[item.uuid] = item;
       }
+      if (objectMap.remoteWins.contains(item.uuid)) {
+        item.times.locationChange = KdbxTime(
+            objectMap.remoteItems[item.uuid]!.times.locationChange.time);
+      }
+      newItems.add(item..parent = parent);
     }
 
     parent.entries = newItems.whereType<KdbxEntry>().toList();

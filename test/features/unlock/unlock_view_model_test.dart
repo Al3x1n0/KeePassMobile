@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,6 +55,16 @@ class _RefreshingStorage extends FileStorage {
   }
 }
 
+class _RecoveryStorage extends FileStorage {
+  _RecoveryStorage(this.bytes);
+  final Uint8List bytes;
+  @override
+  Future<Uint8List?> readDatabaseRecovery(FileRef ref) async => bytes;
+  @override
+  Future<StoredFile> read(FileRef ref) async =>
+      throw const FileUnavailableException();
+}
+
 void main() {
   // Il file chiave content:// passa dal canale del plugin, che richiede il
   // binding (senza plugin nativo risponde MissingPluginException).
@@ -70,6 +81,7 @@ void main() {
     FileStorage? storage,
     RecentPasswordsStore? history,
     DatabaseSessionNotifier? sessions,
+    DatabaseRecoveryHandler? recovery,
     Duration biometricTimeout = const Duration(seconds: 40),
   }) {
     final container = ProviderContainer.test(
@@ -83,6 +95,8 @@ void main() {
           recentPasswordsStoreProvider.overrideWithValue(history),
         if (sessions != null)
           databaseSessionProvider.overrideWith(() => sessions),
+        if (recovery != null)
+          databaseRecoveryHandlerProvider.overrideWithValue(recovery),
       ],
     );
     // Mantiene vivo il provider autoDispose come farebbe la schermata.
@@ -97,6 +111,31 @@ void main() {
 
   PickedFile picked(String name) =>
       PickedFile(ref: refOf(name), bytes: File('$dir$name').readAsBytesSync());
+
+  test(
+    'riparte dal recupero cifrato dopo interruzione con originale illeggibile',
+    () async {
+      final saved = picked('test4_aes_uncompressed.kdbx');
+      var offered = false;
+      final container = newContainer(
+        storage: _RecoveryStorage(saved.bytes!),
+        recovery: (file, bytes) async {
+          expect(file, saved.ref);
+          expect(bytes, saved.bytes);
+          offered = true;
+        },
+      );
+      await container
+          .read(unlockViewModelProvider.notifier)
+          .unlock(
+            args: UnlockArgs(database: PickedFile(ref: saved.ref)),
+            password: 'password',
+          );
+      expect(offered, isTrue);
+      expect(container.read(unlockViewModelProvider).hasError, isFalse);
+      expect(container.read(databaseSessionProvider)?.file, saved.ref);
+    },
+  );
 
   test(
     'sblocco riuscito: apre la sessione e ricorda file e file chiave',

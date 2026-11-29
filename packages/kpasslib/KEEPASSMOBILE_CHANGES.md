@@ -28,3 +28,13 @@ Nella fixture sintetica upstream `assets/test/merge.kdbx` è stato autenticato
 il terminatore KDBX 4. Il resto del file resta identico alla fixture originale.
 
 Le modifiche sono candidate a essere proposte upstream.
+
+## Integrity fixes
+
+- Remap remote binary references during database merges, including current entries,
+  newly imported entries and history, before removing unused binaries.
+- Resolve item placement before traversing groups to prevent duplicate UUIDs after
+  concurrent moves into newly created groups; preserve location timestamps and order.
+- Read KDBX 4 binary protection flags correctly and reject empty binary fields with
+  a typed corruption error.
+- Regression coverage: `test/kdbx/integrity_regressions_test.dart`.

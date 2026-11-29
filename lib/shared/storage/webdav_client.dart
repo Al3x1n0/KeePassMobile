@@ -122,6 +122,24 @@ String certificateFingerprint(Uint8List der) => sha256
     .map((b) => b.toRadixString(16).padLeft(2, '0').toUpperCase())
     .join(':');
 
+/// ETag forte HTTP utilizzabile come singola precondizione If-Match.
+String? strongEntityTag(String? value) {
+  if (value == null ||
+      value.length < 2 ||
+      !value.startsWith('"') ||
+      !value.endsWith('"')) {
+    return null;
+  }
+  for (final unit in value.substring(1, value.length - 1).codeUnits) {
+    if (unit != 0x21 &&
+        !(unit >= 0x23 && unit <= 0x7e) &&
+        !(unit >= 0x80 && unit <= 0xff)) {
+      return null;
+    }
+  }
+  return value;
+}
+
 /// Client WebDAV minimo su `HttpClient` di Dart (`WebDavStorage` di
 /// Keepass2Android): `GET`, `PUT`, `PROPFIND` con profondità 1.
 ///
@@ -171,19 +189,24 @@ class WebDavClient {
     required RemoteCredentials credentials,
     Set<String> trusted = const {},
     String? ifMatch,
-  }) => _send(
-    uri,
-    'PUT',
-    credentials,
-    trusted,
-    (response) async {
-      _expect(response, const {200, 201, 204});
-      await response.drain<void>();
-    },
-    headers: {HttpHeaders.ifMatchHeader: ?ifMatch},
-    body: bytes,
-    contentType: 'application/octet-stream',
-  );
+  }) {
+    if (ifMatch != null && strongEntityTag(ifMatch) == null) {
+      throw const RemoteConflictException();
+    }
+    return _send(
+      uri,
+      'PUT',
+      credentials,
+      trusted,
+      (response) async {
+        _expect(response, const {200, 201, 204});
+        await response.drain<void>();
+      },
+      headers: {HttpHeaders.ifMatchHeader: ?ifMatch},
+      body: bytes,
+      contentType: 'application/octet-stream',
+    );
+  }
 
   /// Cartelle e file contenuti in [directory], senza la cartella stessa;
   /// prima le cartelle, poi i file, in ordine alfabetico.

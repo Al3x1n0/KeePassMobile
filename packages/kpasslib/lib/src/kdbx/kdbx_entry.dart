@@ -340,10 +340,14 @@ class KdbxEntry extends KdbxItem {
 
     if (remote.times.modification.isAfter(times.modification)) {
       pushHistory();
-      _copyFrom(remote);
+      final location = times.locationChange;
+      _copyFrom(remote, binaryIds: objectMap.binaryIds);
+      if (location.isAfter(times.locationChange)) {
+        times.locationChange = location;
+      }
     }
 
-    history = _mergeHistory(remote);
+    history = _mergeHistory(remote, objectMap.binaryIds);
   }
 
   /// Merges [remote] entry history to this entry history.
@@ -365,7 +369,7 @@ class KdbxEntry extends KdbxItem {
   /// Gene T. J. Wuu and Arthur J. Bernstein. Efficient solutions to the replicated log and dictionary
   /// problems. In Symp. on Principles of Dist. Comp. (PODC), pages 233–242, Vancouver, BC, Canada, August 1984.
   /// https://pages.lip6.fr/Marc.Shapiro/papers/RR-7687.pdf
-  List<KdbxEntry> _mergeHistory(KdbxEntry remote) {
+  List<KdbxEntry> _mergeHistory(KdbxEntry remote, Map<int, int> binaryIds) {
     final remoteMap = Map.fromEntries(
       [
         ...remote.history,
@@ -392,7 +396,8 @@ class KdbxEntry extends KdbxItem {
           .map(
             (re) => MapEntry(
               re.key,
-              KdbxEntry.copyFrom(re.value, uuid),
+              KdbxEntry.copyFrom(re.value, uuid)
+                .._copyFrom(re.value, binaryIds: binaryIds),
             ),
           ),
     );
@@ -400,7 +405,7 @@ class KdbxEntry extends KdbxItem {
     return mergedMap.values.toList();
   }
 
-  _copyFrom(KdbxEntry other) {
+  _copyFrom(KdbxEntry other, {Map<int, int>? binaryIds}) {
     icon = other.icon;
     customIcon = other.customIcon;
     foreground = other.foreground;
@@ -413,8 +418,12 @@ class KdbxEntry extends KdbxItem {
 
     fields = other.fields
         .map((key, value) => MapEntry(key, KdbxTextField.copyFrom(value)));
-    binaries = other.binaries
-        .map((key, value) => MapEntry(key, BinaryReference(value.id)));
+    binaries = other.binaries.map((key, value) => MapEntry(
+        key,
+        BinaryReference(binaryIds == null
+            ? value.id
+            : binaryIds[value.id] ??
+                (throw FileCorruptedError('Missing binary reference')))));
 
     autoType = KdbxAutoType.copyFrom(other.autoType);
   }

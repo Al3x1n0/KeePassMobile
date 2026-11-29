@@ -529,5 +529,6 @@
   "generatorCustomSeparator": "自訂分隔符號",
   "recycleBinEmpty": "清空資源回收筒",
   "recycleBinEmptyDescription": "資源回收筒中的所有項目和子群組都將被永久刪除。此動作無法復原。",
-  "recycleBinEmptyConfirm": "清空"
+  "recycleBinEmptyConfirm": "清空",
+  "errorSaveRecovery": "原始檔案可能不完整或已損毀。關閉前請立即匯出已驗證的加密副本。Android 會保留私有復原副本，直到儲存通過驗證。"
 }

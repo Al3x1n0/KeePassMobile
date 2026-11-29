@@ -529,5 +529,6 @@
   "generatorCustomSeparator": "Pemisah kustom",
   "recycleBinEmpty": "Kosongkan tempat sampah",
   "recycleBinEmptyDescription": "Semua entri dan subgrup di tempat sampah akan dihapus permanen. Tindakan ini tidak dapat diurungkan.",
-  "recycleBinEmptyConfirm": "Kosongkan"
+  "recycleBinEmptyConfirm": "Kosongkan",
+  "errorSaveRecovery": "File asli mungkin tidak lengkap atau rusak. Ekspor salinan terenkripsi yang telah diverifikasi sebelum menutup. Di Android, salinan pemulihan pribadi disimpan hingga penyimpanan diverifikasi."
 }

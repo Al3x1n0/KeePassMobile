@@ -1798,4 +1798,8 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get recycleBinEmptyConfirm => 'خالی کردن';
+
+  @override
+  String get errorSaveRecovery =>
+      'ممکن است فایل اصلی ناقص یا آسیب‌دیده باشد. پیش از بستن، نسخهٔ رمزگذاری‌شدهٔ تأییدشده را صادر کنید. در Android یک نسخهٔ خصوصی بازیابی تا تأیید ذخیره‌سازی نگه داشته می‌شود.';
 }

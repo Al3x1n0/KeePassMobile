@@ -118,6 +118,7 @@ String describeSaveError(AppLocalizations l10n, Object error) =>
         limit,
       ),
       FileUnavailableException() => l10n.errorSaveUnavailable,
+      DatabaseSaveRecoveryException() => l10n.errorSaveRecovery,
       DatabaseBusyException() => l10n.errorSaveBusy,
       DatabaseLockedException() => l10n.errorSaveLocked,
       TransformedKeyStaleError() => l10n.errorSaveKdfLocked,

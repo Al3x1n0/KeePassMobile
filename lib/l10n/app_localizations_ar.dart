@@ -1804,4 +1804,8 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get recycleBinEmptyConfirm => 'إفراغ';
+
+  @override
+  String get errorSaveRecovery =>
+      'قد يكون الملف الأصلي غير مكتمل أو تالفًا. صدّر النسخة المشفرة التي تم التحقق منها الآن قبل الإغلاق. يحتفظ Android بنسخة استرداد خاصة حتى يتم التحقق من الحفظ.';
 }

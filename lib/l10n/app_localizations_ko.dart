@@ -1739,4 +1739,8 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get recycleBinEmptyConfirm => '비우기';
+
+  @override
+  String get errorSaveRecovery =>
+      '원본 파일이 불완전하거나 손상되었을 수 있습니다. 닫기 전에 검증된 암호화 사본을 지금 내보내세요. Android에서는 저장이 검증될 때까지 비공개 복구 사본이 유지됩니다.';
 }

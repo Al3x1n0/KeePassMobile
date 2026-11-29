@@ -1795,4 +1795,8 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get recycleBinEmptyConfirm => 'Dọn sạch';
+
+  @override
+  String get errorSaveRecovery =>
+      'Tệp gốc có thể chưa hoàn chỉnh hoặc bị hỏng. Hãy xuất bản sao được mã hóa đã xác minh trước khi đóng. Trên Android, bản sao khôi phục riêng tư được giữ lại cho đến khi xác minh lần lưu.';
 }

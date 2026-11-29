@@ -381,7 +381,7 @@ void main() {
       failing
           .read(databaseSessionProvider.notifier)
           .apply(moveItemEdit(entryId, otherId)),
-      throwsA(isA<FileWriteException>()),
+      throwsA(isA<DatabaseSaveRecoveryException>()),
     );
     expect(failing.read(databaseSessionProvider)!.database, same(original));
     expect(itemIdOf(findEntryByUuid(original, entryUuid)!.parent!), groupId);

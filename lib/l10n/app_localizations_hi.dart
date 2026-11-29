@@ -1800,4 +1800,8 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get recycleBinEmptyConfirm => 'खाली करें';
+
+  @override
+  String get errorSaveRecovery =>
+      'मूल फ़ाइल अधूरी या क्षतिग्रस्त हो सकती है। बंद करने से पहले सत्यापित एन्क्रिप्टेड प्रति अभी निर्यात करें। Android पर निजी पुनर्प्राप्ति प्रति सहेजने का सत्यापन होने तक रखी जाती है।';
 }

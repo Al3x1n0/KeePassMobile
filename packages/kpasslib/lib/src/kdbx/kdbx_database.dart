@@ -422,14 +422,29 @@ class KdbxDatabase {
       }
     }
 
-    for (final remoteBinary in remote.binaries.all) {
-      if (!binaries.contains(remoteBinary)) {
-        binaries.add(remoteBinary);
-      }
+    for (final reference in remote.binaries.allAsRefs) {
+      objectMap.binaryIds[reference.id] =
+          binaries.add(remote.binaries.getByRef(reference)!).id;
     }
 
     final remoteObjectMap = remote._getObjectMap();
     objectMap.remoteItems = remoteObjectMap.items;
+    for (final item in {...objectMap.items, ...objectMap.remoteItems}.values) {
+      final local = objectMap.items[item.uuid];
+      final other = objectMap.remoteItems[item.uuid];
+      final winner = local == null ||
+              (other != null &&
+                  other.times.locationChange
+                      .isAfter(local.times.locationChange))
+          ? other!
+          : local;
+      objectMap.parents[item.uuid] = winner.parent?.uuid;
+      if (local == null ||
+          (other != null &&
+              other.times.locationChange.isAfter(local.times.locationChange))) {
+        objectMap.remoteWins.add(item.uuid);
+      }
+    }
 
     meta.merge(remote.meta);
     root.merge(objectMap);

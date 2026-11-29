@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:kpasslib/kpasslib.dart';
 
+import '../database/external_change.dart';
 import '../security/external_activity.dart';
 import 'remote_storage.dart';
 import 'sftp_client.dart';
@@ -109,9 +110,7 @@ class FileStorage {
         return StoredFile(
           ref: ref,
           bytes: data.bytes,
-          version: tag != null && tag.startsWith('"') && tag.endsWith('"')
-              ? tag
-              : null,
+          version: strongEntityTag(tag),
         );
       } on RemoteNotFoundException {
         throw const FileUnavailableException();
@@ -162,9 +161,7 @@ class FileStorage {
       return StoredFile(
         ref: ref,
         bytes: data.bytes,
-        version: tag != null && tag.startsWith('"') && tag.endsWith('"')
-            ? tag
-            : null,
+        version: strongEntityTag(tag),
       );
     } on RemoteNotFoundException {
       throw const FileUnavailableException();
@@ -193,14 +190,19 @@ class FileStorage {
       return;
     }
     if (_localFile(ref) case final file?) {
-      final temp = File('${file.path}.tmp');
+      Directory? staging;
       try {
+        staging = await file.parent.createTemp('.kdbx-write-');
+        final temp = File('${staging.path}/database');
         await temp.writeAsBytes(bytes, flush: true);
         await temp.rename(file.path);
       } on FileSystemException {
-        if (await temp.exists()) await temp.delete();
         if (!await file.parent.exists()) throw const FileUnavailableException();
         throw const FileWriteException();
+      } finally {
+        if (staging != null && await staging.exists()) {
+          await staging.delete(recursive: true);
+        }
       }
       return;
     }
@@ -210,6 +212,66 @@ class FileStorage {
       throw const FileUnavailableException();
     } on DocumentAccessException {
       throw const FileWriteException();
+    }
+  }
+
+  /// Il chiamante deve aver verificato la riapertura di questi byte KDBX.
+  Future<void> writeDatabase(
+    FileRef ref,
+    Uint8List bytes,
+    StoredFile? previous, {
+    String? recoveryHash,
+    void Function()? checkBeforeWrite,
+  }) async {
+    if (RemoteStorage.handles(ref)) {
+      var version = strongEntityTag(previous?.version);
+      if (version == null &&
+          previous != null &&
+          Uri.parse(ref.uri).scheme == 'https') {
+        final latest = await readWithoutRedirects(ref);
+        if (!listEquals(latest.bytes, previous.bytes)) {
+          throw const RemoteConflictException();
+        }
+        version = latest.version;
+      }
+      checkBeforeWrite?.call();
+      await write(ref, bytes, expectedVersion: version);
+      return;
+    }
+    checkBeforeWrite?.call();
+    if (Platform.isAndroid && _localFile(ref) == null) {
+      try {
+        await _documents.writeDatabase(
+          ref.uri,
+          bytes,
+          expectedHash: previous == null ? null : fileHashOf(previous.bytes),
+          recoveryHash: recoveryHash,
+        );
+      } on DocumentAccessException catch (error) {
+        if (error.code == 'conflict') throw const RemoteConflictException();
+        throw const FileWriteException();
+      } on DocumentUnavailableException {
+        throw const FileWriteException();
+      }
+      return;
+    }
+    await write(ref, bytes);
+  }
+
+  Future<Uint8List?> readDatabaseRecovery(FileRef ref) async {
+    if (!Platform.isAndroid ||
+        RemoteStorage.handles(ref) ||
+        _localFile(ref) != null) {
+      return null;
+    }
+    return _documents.readDatabaseRecovery(ref.uri);
+  }
+
+  Future<void> confirmDatabase(FileRef ref, Uint8List bytes) async {
+    if (Platform.isAndroid &&
+        !RemoteStorage.handles(ref) &&
+        _localFile(ref) == null) {
+      await _documents.confirmDatabase(ref.uri, fileHashOf(bytes));
     }
   }
 
@@ -408,9 +470,7 @@ class RestrictedFileRead {
       return StoredFile(
         ref: file,
         bytes: result.bytes,
-        version: tag != null && tag.startsWith('"') && tag.endsWith('"')
-            ? tag
-            : null,
+        version: strongEntityTag(tag),
       );
     } finally {
       isolate.kill(priority: Isolate.immediate);

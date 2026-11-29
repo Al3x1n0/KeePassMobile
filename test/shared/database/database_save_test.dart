@@ -84,7 +84,7 @@ void main() {
       container
           .read(databaseSessionProvider.notifier)
           .apply(_renameFirstEntry('dopo')),
-      throwsA(isA<FileWriteException>()),
+      throwsA(isA<DatabaseSaveRecoveryException>()),
     );
 
     final session = container.read(databaseSessionProvider)!;

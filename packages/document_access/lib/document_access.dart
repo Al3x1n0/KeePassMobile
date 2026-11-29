@@ -172,6 +172,25 @@ class DocumentAccess {
   Future<void> write(String uri, Uint8List bytes) =>
       _invoke<void>('write', {'uri': uri, 'bytes': bytes});
 
+  /// Scrive solo KDBX cifrati già validati, conservando un recupero durevole.
+  Future<void> writeDatabase(
+    String uri,
+    Uint8List bytes, {
+    String? expectedHash,
+    String? recoveryHash,
+  }) => _invoke<void>('writeDatabase', {
+    'uri': uri,
+    'bytes': bytes,
+    'expectedHash': expectedHash,
+    'recoveryHash': recoveryHash,
+  });
+
+  Future<Uint8List?> readDatabaseRecovery(String uri) =>
+      _invoke<Uint8List>('readDatabaseRecovery', {'uri': uri});
+
+  Future<void> confirmDatabase(String uri, String hash) =>
+      _invoke<void>('confirmDatabase', {'uri': uri, 'hash': hash});
+
   /// Rinuncia al permesso persistente sul documento (solo Android; su iOS il
   /// bookmark va semplicemente dimenticato).
   Future<void> release(String uri) => _invoke<void>('release', {'uri': uri});

@@ -1798,4 +1798,8 @@ class AppLocalizationsMr extends AppLocalizations {
 
   @override
   String get recycleBinEmptyConfirm => 'रिकामी करा';
+
+  @override
+  String get errorSaveRecovery =>
+      'मूळ फाइल अपूर्ण किंवा खराब असू शकते. बंद करण्यापूर्वी पडताळलेली कूटबद्ध प्रत आत्ताच निर्यात करा. Android वर जतन पडताळले जाईपर्यंत खाजगी पुनर्प्राप्ती प्रत ठेवली जाते.';
 }

@@ -70,6 +70,7 @@ List<Override> autofillOverrides(
   autofillRequestProvider.overrideWithValue(request),
   routerProvider.overrideWith(autofillRouter),
   externalChangeResolverProvider.overrideWith(externalChangeDialog),
+  databaseRecoveryHandlerProvider.overrideWith(databaseRecoveryDialog),
   remoteCredentialsPromptProvider.overrideWith(remoteCredentialsDialog),
   certificateTrustPromptProvider.overrideWith(certificateTrustDialog),
   sshHostTrustPromptProvider.overrideWith(sshHostTrustDialog),

@@ -40,6 +40,12 @@ class _RecordingStorage extends FileStorage {
 
 final _containers = <ProviderContainer>[];
 
+class _RecoverySessions extends DatabaseSessionNotifier {
+  bool recovering = true;
+  @override
+  bool get isRecovering => recovering;
+}
+
 void main() {
   const database = FileRef(uri: 'content://docs/a', name: 'a.kdbx');
   const keyFile = FileRef(uri: 'content://docs/a.key', name: 'a.key');
@@ -52,6 +58,7 @@ void main() {
     WidgetTester tester, {
     AppSettings settings = const AppSettings(),
     bool notificationAllowed = true,
+    DatabaseSessionNotifier? sessions,
   }) async {
     FakeClipboard(tester.binding);
     now = DateTime(2026, 11, 4, 12);
@@ -71,6 +78,8 @@ void main() {
         appSecurityProvider.overrideWithValue(security),
         fileStorageProvider.overrideWithValue(storage),
         openNotificationAllowedProvider.overrideWithValue(notificationAllowed),
+        if (sessions != null)
+          databaseSessionProvider.overrideWith(() => sessions),
       ],
     );
     container.read(sessionGuardProvider);
@@ -124,6 +133,35 @@ void main() {
             .read(recentFilesRepositoryProvider)
             .remember(const RecentFile(database: database, keyFile: keyFile)),
       );
+
+  guardTest(
+    'timeout attende export di emergenza e blocca dopo la risoluzione',
+    (tester) async {
+      final sessions = _RecoverySessions();
+      final container = await start(tester, sessions: sessions);
+      open(container);
+      await wait(tester, const Duration(minutes: 5));
+      expect(isOpen(container), isTrue);
+      sessions.recovering = false;
+      await wait(tester, const Duration(seconds: 1));
+      expect(isOpen(container), isFalse);
+    },
+  );
+
+  guardTest('background conserva blocco completo anche durante recupero', (
+    tester,
+  ) async {
+    final container = await start(
+      tester,
+      sessions: _RecoverySessions(),
+      settings: const AppSettings(lockInBackground: true),
+    );
+    open(container);
+    container
+        .read(sessionGuardProvider)
+        .appLifecycleChanged(AppLifecycleState.paused);
+    expect(isOpen(container), isFalse);
+  });
 
   guardTest(
     'inattività: blocca dopo il tempo impostato dall\'ultima interazione',

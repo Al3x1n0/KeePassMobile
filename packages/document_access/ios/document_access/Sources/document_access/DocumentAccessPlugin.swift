@@ -442,9 +442,7 @@ public class DocumentAccessPlugin: NSObject, FlutterPlugin, UIDocumentPickerDele
       writingItemAt: url, options: .forReplacing, error: &coordinationError
     ) { target in
       do {
-        // Niente `.atomic`: per un documento scelto singolarmente non c'è accesso
-        // alla cartella, dove andrebbe creato il file temporaneo.
-        try data.write(to: target)
+        try data.write(to: target, options: .atomic)
       } catch {
         writeError = error
       }

@@ -129,7 +129,7 @@ class SessionGuard {
             state == AppLifecycleState.paused) &&
         _settings.lockInBackground &&
         !external.isActive) {
-      _lock(automatic: true);
+      _lock(automatic: true, deferRecovery: false);
     }
   }
 
@@ -290,7 +290,14 @@ class SessionGuard {
     return request.whenComplete(() => _permissionRequest = null);
   }
 
-  void _lock({bool automatic = false}) {
+  void _lock({bool automatic = false, bool deferRecovery = true}) {
+    if (automatic &&
+        deferRecovery &&
+        _ref.read(databaseSessionProvider.notifier).isRecovering) {
+      _cancelTimer();
+      _timer = Timer(const Duration(seconds: 1), () => _lock(automatic: true));
+      return;
+    }
     if (_isOpen) {
       _ref.read(relockProvider.notifier).lockAndReturn(automatic: automatic);
     }

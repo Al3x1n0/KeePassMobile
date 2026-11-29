@@ -21,6 +21,42 @@ void main() {
     () => messenger.setMockMethodCallHandler(DocumentAccess.channel, null),
   );
 
+  test(
+    'KDBX: snapshot, recupero e conferma inoltrano solo byte e hash',
+    () async {
+      final bytes = Uint8List.fromList([1, 2, 3]);
+      reply((call) => call.method == 'readDatabaseRecovery' ? bytes : null);
+      await access.writeDatabase(
+        'content://synthetic/1',
+        bytes,
+        expectedHash: 'old-hash',
+        recoveryHash: 'recovery-hash',
+      );
+      expect(calls.last.arguments, {
+        'uri': 'content://synthetic/1',
+        'bytes': bytes,
+        'expectedHash': 'old-hash',
+        'recoveryHash': 'recovery-hash',
+      });
+      expect(await access.readDatabaseRecovery('content://synthetic/1'), bytes);
+      await access.confirmDatabase('content://synthetic/1', 'new-hash');
+      expect(calls.map((call) => call.method), [
+        'writeDatabase',
+        'readDatabaseRecovery',
+        'confirmDatabase',
+      ]);
+      expect(calls.last.arguments, {
+        'uri': 'content://synthetic/1',
+        'hash': 'new-hash',
+      });
+    },
+  );
+
+  test('KDBX senza recupero: restituisce null', () async {
+    reply((_) => null);
+    expect(await access.readDatabaseRecovery('content://synthetic/1'), isNull);
+  });
+
   test('upgrade demo: inoltra asset e hash, poi completa la pulizia', () async {
     reply((call) => call.method == 'updateDemoDatabase' ? true : null);
     final bytes = Uint8List.fromList([1, 2]);

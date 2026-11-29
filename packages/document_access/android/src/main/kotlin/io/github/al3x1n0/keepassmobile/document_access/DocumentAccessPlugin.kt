@@ -22,7 +22,7 @@ import io.flutter.plugin.common.MethodChannel.Result
 import io.flutter.plugin.common.PluginRegistry
 import java.io.FileNotFoundException
 import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
+import io.github.al3x1n0.keepassmobile.document_access.DatabaseRecoveryTransaction.Companion.digest
 
 /**
  * Accesso ai documenti tramite Storage Access Framework, con permesso
@@ -47,7 +47,7 @@ class DocumentAccessPlugin :
     private var heldDemoLeases = 0
 
     // Un solo thread: letture e scritture sullo stesso documento restano in ordine.
-    private val io: ExecutorService = Executors.newSingleThreadExecutor()
+    private val io: ExecutorService get() = ProcessDocumentIo.executor
     private val main = Handler(Looper.getMainLooper())
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
@@ -67,7 +67,7 @@ class DocumentAccessPlugin :
                 }
             }
         }
-        io.shutdown()
+        // The process-wide executor also serves other Flutter engines.
     }
 
     override fun onAttachedToActivity(binding: ActivityPluginBinding) {
@@ -102,6 +102,31 @@ class DocumentAccessPlugin :
                 val bytes = call.argument<ByteArray>("bytes") ?: return result.error(IO, null, null)
                 runIo(result) {
                     writeBytes(Uri.parse(uri), bytes)
+                    null
+                }
+            }
+            "writeDatabase" -> {
+                val uri = call.argument<String>("uri") ?: return result.error(IO, null, null)
+                val bytes = call.argument<ByteArray>("bytes") ?: return result.error(IO, null, null)
+                val expected = call.argument<String>("expectedHash")
+                runIo(result) {
+                    if (uri == DEMO_URI) writeBytes(Uri.parse(uri), bytes)
+                    else recoveryTransaction(uri).write(bytes, expected, call.argument<String>("recoveryHash"))
+                    null
+                }
+            }
+            "readDatabaseRecovery" -> {
+                val uri = call.argument<String>("uri") ?: return result.error(IO, null, null)
+                runIo(result) {
+                    val file = recoveryFile(uri, create = false)
+                    if (atomicExists(file)) file.openRead().use { readDocumentBytes(it) } else null
+                }
+            }
+            "confirmDatabase" -> {
+                val uri = call.argument<String>("uri") ?: return result.error(IO, null, null)
+                val hash = call.argument<String>("hash") ?: return result.error(IO, null, null)
+                runIo(result) {
+                    recoveryTransaction(uri).confirm(hash)
                     null
                 }
             }
@@ -254,6 +279,7 @@ class DocumentAccessPlugin :
         val stream = file.startWrite()
         try {
             stream.write(bytes)
+            stream.fd.sync()
             file.finishWrite(stream)
         } catch (error: Exception) {
             file.failWrite(stream)
@@ -509,10 +535,33 @@ class DocumentAccessPlugin :
         }
     }
 
+    private fun recoveryTransaction(uri: String): DatabaseRecoveryTransaction {
+        val file = recoveryFile(uri)
+        return DatabaseRecoveryTransaction(
+            object : DatabaseRecoveryStore {
+                override fun read(): ByteArray? = if (atomicExists(file)) {
+                    file.openRead().use { readDocumentBytes(it) }
+                } else null
+                override fun write(bytes: ByteArray) = writeAtomic(file, bytes)
+                override fun delete() = file.delete()
+            },
+            { readBytes(Uri.parse(uri)) },
+            { writeBytes(Uri.parse(uri), it) },
+        )
+    }
+
+    private fun recoveryFile(uri: String, create: Boolean = true): AtomicFile {
+        val folder = File(context.noBackupFilesDir, "database_recovery")
+        if (create && !folder.isDirectory && !folder.mkdirs()) throw java.io.IOException()
+        return AtomicFile(File(folder, digest(uri.toByteArray(Charsets.UTF_8))))
+    }
+
     private fun runIo(result: Result, block: () -> Any?) {
         io.execute {
             val outcome: Pair<String?, Any?> = try {
                 null to block()
+            } catch (e: DatabaseRecoveryConflict) {
+                "conflict" to null
             } catch (e: FileNotFoundException) {
                 UNAVAILABLE to null
             } catch (e: SecurityException) {

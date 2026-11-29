@@ -1815,4 +1815,8 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get recycleBinEmptyConfirm => 'Очистить';
+
+  @override
+  String get errorSaveRecovery =>
+      'Исходный файл может быть неполным или повреждённым. Экспортируйте проверенную зашифрованную копию перед закрытием. На Android личная копия для восстановления сохраняется до подтверждённого сохранения.';
 }

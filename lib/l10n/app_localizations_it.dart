@@ -1810,4 +1810,8 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get recycleBinEmptyConfirm => 'Svuota';
+
+  @override
+  String get errorSaveRecovery =>
+      'Il file originale potrebbe essere incompleto o danneggiato. Esporta subito la copia cifrata verificata prima di chiudere. Su Android una copia privata di recupero viene conservata fino a un salvataggio verificato.';
 }
