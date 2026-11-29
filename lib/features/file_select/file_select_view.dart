@@ -11,6 +11,7 @@ import '../../shared/database/database_errors.dart';
 import '../../shared/storage/file_storage.dart';
 import '../../shared/database/database_session.dart';
 import '../../shared/storage/remote_storage.dart';
+import '../../shared/settings/app_settings.dart';
 import '../../shared/ui/app_snack_bar.dart';
 import '../../shared/ui/demo_database_dialog.dart';
 import '../unlock/relock.dart';
@@ -22,11 +23,23 @@ import 'recent_files.dart';
 /// (FileSelectActivity di Keepass2Android). Dopo un blocco apre subito lo
 /// sblocco dello stesso database ([relockProvider]).
 class FileSelectView extends ConsumerStatefulWidget {
-  const FileSelectView({super.key, this.additional = false});
+  const FileSelectView({
+    super.key,
+    this.additional = false,
+    this.openRecentOnStartup = false,
+  });
   final bool additional;
+  final bool openRecentOnStartup;
 
   @override
   ConsumerState<FileSelectView> createState() => _FileSelectViewState();
+}
+
+// Conservato nel container dell'app anche quando la scelta file viene rimossa.
+final _initialDatabaseOpenProvider = Provider((ref) => _InitialDatabaseOpen());
+
+class _InitialDatabaseOpen {
+  bool consumed = false;
 }
 
 class _FileSelectViewState extends ConsumerState<FileSelectView> {
@@ -38,8 +51,26 @@ class _FileSelectViewState extends ConsumerState<FileSelectView> {
 
   void _reopenAfterLock() {
     if (!mounted || widget.additional) return;
-    final args = ref.read(relockProvider.notifier).take();
-    if (args != null && !widget.additional) {
+    final initial = ref.read(_initialDatabaseOpenProvider);
+    final firstLaunch = !initial.consumed;
+    initial.consumed = true;
+    var args = ref.read(relockProvider.notifier).take();
+    if (args == null && firstLaunch && widget.openRecentOnStartup) {
+      final settings = ref.read(appSettingsProvider);
+      final recent = ref.read(recentFilesRepositoryProvider).load().firstOrNull;
+      if (settings.rememberRecentFiles && recent != null) {
+        args = UnlockArgs(
+          database: PickedFile(ref: recent.database),
+          keyFile: settings.rememberKeyFile && recent.keyFile != null
+              ? PickedFile(ref: recent.keyFile!)
+              : null,
+          lockGeneration: ref
+              .read(databaseSessionProvider.notifier)
+              .lockGeneration,
+        );
+      }
+    }
+    if (args != null) {
       context.push(AppRoutes.unlock, extra: args);
     }
   }

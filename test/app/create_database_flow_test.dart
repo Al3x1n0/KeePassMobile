@@ -38,9 +38,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text(l10n.demoDatabaseSubtitle), findsOneWidget);
-      await tester.tap(find.text(DemoDatabaseRepository.file.name));
-      await tester.pumpAndSettle();
+      expect(find.text(DemoDatabaseRepository.file.name), findsOneWidget);
       expect(find.text(l10n.unlockButton), findsOneWidget);
       expect(find.text(l10n.demoDatabasePassword), findsOneWidget);
     },

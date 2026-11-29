@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:keepass_mobile/app/app.dart';
 import 'package:keepass_mobile/app/database_navigation_bar.dart';
 import 'package:keepass_mobile/features/file_select/recent_files.dart';
+import 'package:keepass_mobile/features/file_select/file_select_view.dart';
+import 'package:keepass_mobile/features/unlock/unlock_view.dart';
 import 'package:keepass_mobile/features/settings/settings_view.dart';
 import 'package:keepass_mobile/l10n/app_localizations.dart';
 import 'package:keepass_mobile/shared/storage/file_storage.dart';
@@ -124,6 +126,11 @@ void main() {
     );
     await tester.tap(find.text(l10n.databasesOpenAnother));
     await tester.pumpAndSettle();
+    expect(find.byType(UnlockView), findsNothing);
+    expect(
+      tester.widget<FileSelectView>(find.byType(FileSelectView)).additional,
+      isTrue,
+    );
     await tester.tap(find.text('Secondo.kdbx'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), testMasterKey);

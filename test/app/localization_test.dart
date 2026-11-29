@@ -268,6 +268,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
       expect(
         find.text(lookupAppLocalizations(locale).fileSelectTitle),
         findsOneWidget,

@@ -90,7 +90,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: AppRoutes.fileSelect,
-        builder: (_, _) => const FileSelectView(),
+        builder: (_, _) => const FileSelectView(openRecentOnStartup: true),
       ),
       GoRoute(
         path: AppRoutes.unlock,

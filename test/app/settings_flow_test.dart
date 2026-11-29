@@ -79,6 +79,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
   }
 
   Future<void> unlock(WidgetTester tester) async {

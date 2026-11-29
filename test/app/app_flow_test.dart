@@ -71,11 +71,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text(l10n.fileSelectRecentFiles), findsOneWidget);
+    expect(find.text(l10n.unlockPassword), findsOneWidget);
 
     // when: password errata
-    await tester.tap(find.text('prova.kdbx'));
-    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'sbagliata');
     await tester.tap(find.text(l10n.unlockButton));
 

@@ -155,6 +155,8 @@ void main() {
       ];
 
       // Impostazioni aperte dalla scelta del file, senza un database attivo.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(l10n.settingsTitle));
       await tester.pumpAndSettle();
       expect(find.widgetWithText(AppBar, l10n.settingsTitle), findsOneWidget);

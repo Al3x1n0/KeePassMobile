@@ -36,7 +36,10 @@ void main() {
   });
 
   /// App con il database tra i recenti e lo sblocco biometrico attivo.
-  Future<FakeSecureStorage> pumpApp(WidgetTester tester) async {
+  Future<FakeSecureStorage> pumpApp(
+    WidgetTester tester, {
+    bool canceled = false,
+  }) async {
     final secure = FakeSecureStorage.install();
     SharedPreferences.setMockInitialValues({
       RecentFilesRepository.storageKey: [
@@ -47,13 +50,14 @@ void main() {
     await tester.runAsync(
       () => BiometricKeyStore(prefs).store(databaseRef, key, texts: texts),
     );
+    if (canceled) secure.failure = FakeSecureStorage.canceled();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
         child: const KeePassMobileApp(),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
     return secure;
   }
 
@@ -62,18 +66,28 @@ void main() {
   ) async {
     await pumpApp(tester);
 
-    await tester.tap(find.text(databaseRef.name));
-
     await pumpUntilFound(tester, find.text('Conto'));
+  });
+
+  testWidgets('avvio in background attende resumed per la biometria', (
+    tester,
+  ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    final secure = await pumpApp(tester);
+    final requests = secure.options.length;
+    expect(find.text('Conto'), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
+    expect(secure.options.length, requests);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await pumpUntilFound(tester, find.text('Conto'));
+    expect(secure.options.length, greaterThan(requests));
   });
 
   testWidgets('annullata: si resta sullo sblocco, con il pulsante biometrico', (
     tester,
   ) async {
-    final secure = await pumpApp(tester);
-    secure.failure = FakeSecureStorage.canceled();
+    final secure = await pumpApp(tester, canceled: true);
 
-    await tester.tap(find.text(databaseRef.name));
     await tester.pump();
     // Attende la fine del tentativo (lettura del file fuori dal tempo simulato).
     final spinner = find.byType(CircularProgressIndicator);
@@ -99,7 +113,6 @@ void main() {
     '"Blocca database": sblocco dello stesso database con la richiesta biometrica',
     (tester) async {
       final secure = await pumpApp(tester);
-      await tester.tap(find.text(databaseRef.name));
       await pumpUntilFound(tester, find.text('Conto'));
       await tester.pumpAndSettle();
       int biometricRequests() => secure.options
