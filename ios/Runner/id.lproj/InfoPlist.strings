@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "Kamera digunakan untuk memindai kode QR saat menyiapkan TOTP.";
+"NSFaceIDUsageDescription" = "Face ID digunakan untuk membuka basis data yang telah Anda aktifkan fitur buka kunci biometriknya.";
+"NSLocalNetworkUsageDescription" = "Aplikasi terhubung ke server WebDAV pilihan Anda, termasuk server di jaringan lokal Anda.";

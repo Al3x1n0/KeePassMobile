@@ -1,17 +1,15 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../l10n/app_localizations.dart';
+import 'app_languages.dart';
 import 'app_settings.dart';
 
 Locale resolveAppLocale(String? languageCode, List<Locale> systemLocales) {
-  final requested = AppSettings.languageCodes.contains(languageCode)
-      ? [Locale(languageCode!)]
-      : systemLocales;
-  for (final locale in requested) {
-    for (final supported in AppLocalizations.supportedLocales) {
-      if (locale.languageCode == supported.languageCode) return supported;
-    }
+  final override = appLocaleFromCode(languageCode);
+  if (override != null) return override;
+  for (final locale in systemLocales) {
+    final supported = matchAppLocale(locale);
+    if (supported != null) return supported;
   }
   return const Locale('en');
 }

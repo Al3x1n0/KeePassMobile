@@ -15,6 +15,7 @@ import '../../shared/database/item_edits.dart';
 import '../../shared/database/kdbx_items.dart';
 import '../../shared/licenses/bundled_licenses.dart';
 import '../../shared/security/device_security.dart';
+import '../../shared/settings/app_languages.dart';
 import '../../shared/settings/app_settings.dart';
 import '../../shared/ui/app_snack_bar.dart';
 import '../../shared/ui/demo_database_dialog.dart';
@@ -243,11 +244,9 @@ class SettingsView extends ConsumerWidget {
                 ),
                 _SelectionTile(
                   title: l10n.settingsLanguage,
-                  value: settings.languageCode == 'it'
-                      ? 'Italiano'
-                      : settings.languageCode == 'en'
-                      ? 'English'
-                      : l10n.settingsLanguageSystem,
+                  value:
+                      appLanguageNames[settings.language] ??
+                      l10n.settingsLanguageSystem,
                   onTap: () async {
                     final language = await showSelectionSheet<String>(
                       context: context,
@@ -255,8 +254,8 @@ class SettingsView extends ConsumerWidget {
                       selected: settings.languageCode ?? 'system',
                       options: {
                         'system': l10n.settingsLanguageSystem,
-                        'it': 'Italiano',
-                        'en': 'English',
+                        for (final entry in appLanguageNames.entries)
+                          entry.key.toString(): entry.value,
                       },
                     );
                     if (context.mounted && language != null) {
@@ -465,7 +464,7 @@ class SettingsView extends ConsumerWidget {
                       width: constraints.maxWidth * 0.4,
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerRight,
+                        alignment: AlignmentDirectional.centerEnd,
                         child: Text(appVersion ?? '—'),
                       ),
                     ),

@@ -253,7 +253,14 @@ void main() {
       },
     );
 
-    for (final locale in [const Locale('it'), const Locale('en')]) {
+    for (final locale in const [
+      Locale('it'),
+      Locale('en'),
+      Locale('de'),
+      Locale('ru'),
+      Locale('ar'),
+      Locale('ur'),
+    ]) {
       testWidgets(
         'barra ${brightness.name} ${locale.languageCode}: testo doppio a 320 dp senza overflow',
         (tester) async {

@@ -131,6 +131,46 @@ void main() {
     }
   });
 
+  for (final locale in const [Locale('ar'), Locale('ur')]) {
+    testWidgets(
+      '$locale puts the stripe on the right and mirrors the disclosure arrow',
+      (tester) async {
+        final db = newTestDatabase();
+        final entry = addTestEntry(db, db.root, {EntryFields.title: 'Example'})
+          ..background = '#CCFFCC';
+        final container = await newTestContainer();
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              locale: locale,
+              localizationsDelegates: [
+                ...GlobalMaterialLocalizations.delegates,
+                ...AppLocalizations.localizationsDelegates,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: Scaffold(body: EntryTile(entry: entry)),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final stripe = find.byWidgetPredicate(
+          (widget) =>
+              widget is ColoredBox && widget.color == EntryColor.green.color,
+        );
+        final tile = tester.getRect(find.byType(ListTile));
+        final arrow = find.byIcon(Icons.chevron_right);
+        expect(Directionality.of(tester.element(arrow)), TextDirection.rtl);
+        expect(tester.getRect(stripe).right, tile.right);
+        expect(tester.getCenter(arrow).dx, lessThan(tile.center.dx));
+        final mirror = find.descendant(
+          of: arrow,
+          matching: find.byType(Transform),
+        );
+        expect(tester.widget<Transform>(mirror).transform.entry(0, 0), -1);
+      },
+    );
+  }
   for (final dark in [false, true]) {
     for (final selected in [false, true]) {
       testWidgets('barra a tutta altezza: scuro=$dark selezione=$selected', (

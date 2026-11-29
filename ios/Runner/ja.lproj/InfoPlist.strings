@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "TOTP の設定時に、カメラで QR コードを読み取ります。";
+"NSFaceIDUsageDescription" = "生体認証によるロック解除を有効にしたデータベースを Face ID で開きます。";
+"NSLocalNetworkUsageDescription" = "ローカルネットワーク上のサーバーを含め、指定した WebDAV サーバーに接続します。";

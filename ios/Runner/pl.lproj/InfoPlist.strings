@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "Aparat służy do skanowania kodów QR podczas konfigurowania TOTP.";
+"NSFaceIDUsageDescription" = "Face ID służy do otwierania baz danych, dla których włączono odblokowywanie biometryczne.";
+"NSLocalNetworkUsageDescription" = "Aplikacja łączy się ze wskazanym serwerem WebDAV, również w sieci lokalnej.";

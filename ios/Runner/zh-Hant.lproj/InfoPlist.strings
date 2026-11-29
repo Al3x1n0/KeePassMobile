@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "設定 TOTP 時，使用相機掃描 QR Code。";
+"NSFaceIDUsageDescription" = "使用 Face ID 解鎖已啟用生物辨識解鎖的資料庫。";
+"NSLocalNetworkUsageDescription" = "連線至你選擇的 WebDAV 伺服器，包括區域網路內的伺服器。";

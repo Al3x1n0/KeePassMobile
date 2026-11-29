@@ -12,6 +12,7 @@
     <!-- allowBackup="false": le chiavi del Keystore non si ripristinano su un altro
          dispositivo (flutter_secure_storage) e preferenze e file recenti restano locali. -->
     <application
+        android:supportsRtl="true"
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/data_extraction_rules"

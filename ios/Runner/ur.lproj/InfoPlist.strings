@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "TOTP سیٹ کرتے وقت QR کوڈ اسکین کرنے کے لیے کیمرا استعمال ہوتا ہے۔";
+"NSFaceIDUsageDescription" = "جن ڈیٹابیس کے لیے آپ نے بایومیٹرک ان لاک فعال کیا ہے، انہیں کھولنے کے لیے Face ID استعمال ہوتا ہے۔";
+"NSLocalNetworkUsageDescription" = "ایپ آپ کے منتخب کردہ WebDAV سرور سے جڑتی ہے، چاہے سرور آپ کے مقامی نیٹ ورک پر ہی کیوں نہ ہو۔";

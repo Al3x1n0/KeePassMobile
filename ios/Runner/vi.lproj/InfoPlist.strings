@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "Máy ảnh được dùng để quét mã QR khi thiết lập TOTP.";
+"NSFaceIDUsageDescription" = "Face ID được dùng để mở các cơ sở dữ liệu mà bạn đã bật tính năng mở khóa bằng sinh trắc học.";
+"NSLocalNetworkUsageDescription" = "Ứng dụng kết nối với máy chủ WebDAV bạn chọn, kể cả máy chủ trên mạng cục bộ.";

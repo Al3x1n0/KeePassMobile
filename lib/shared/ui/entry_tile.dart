@@ -117,8 +117,8 @@ class EntryTile extends ConsumerWidget {
     return Stack(
       children: [
         tile,
-        Positioned(
-          left: 0,
+        PositionedDirectional(
+          start: 0,
           top: 0,
           bottom: 0,
           width: AppEntryColorLayout.stripeWidth,

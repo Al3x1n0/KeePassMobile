@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "A câmera é usada para ler códigos QR durante a configuração do TOTP.";
+"NSFaceIDUsageDescription" = "O Face ID permite abrir os bancos de dados para os quais você ativou o desbloqueio biométrico.";
+"NSLocalNetworkUsageDescription" = "O aplicativo se conecta ao servidor WebDAV que você escolher, mesmo que ele esteja na sua rede local.";

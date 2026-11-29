@@ -7,6 +7,7 @@ import 'package:keepass_mobile/app/device_integrity.dart';
 import 'package:keepass_mobile/features/autofill/autofill_app.dart';
 import 'package:keepass_mobile/features/autofill/autofill_channel.dart';
 import 'package:keepass_mobile/l10n/app_localizations.dart';
+import 'package:keepass_mobile/shared/settings/app_languages.dart';
 import 'package:keepass_mobile/shared/settings/app_settings.dart';
 
 import 'package:keepass_mobile/shared/storage/preferences.dart';
@@ -62,7 +63,7 @@ void main() {
           const Locale('it'),
         );
         // when / then: persisted override, manual switch, return to system.
-        for (final code in ['it', 'en', null]) {
+        for (final code in ['en', 'ar', 'ur', 'zh_Hant', null]) {
           await scope
               .read(appSettingsProvider.notifier)
               .update(
@@ -72,7 +73,7 @@ void main() {
           final materialApp = tester.widget<MaterialApp>(
             find.byType(MaterialApp),
           );
-          expect(materialApp.locale, Locale(code ?? 'en'));
+          expect(materialApp.locale, appLocaleFromCode(code ?? 'en'));
           final context = tester.element(find.byType(Scaffold).first);
           expect(AppLocalizations.of(context).localeName, code ?? 'en');
         }

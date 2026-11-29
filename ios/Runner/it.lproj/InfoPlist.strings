@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "La fotocamera serve a scansionare i codici QR per configurare il TOTP.";
+"NSFaceIDUsageDescription" = "KeePassMobile usa Face ID per sbloccare i database su cui hai attivato lo sblocco biometrico.";
+"NSLocalNetworkUsageDescription" = "KeePassMobile si collega al server WebDAV che indichi, anche nella rete locale.";

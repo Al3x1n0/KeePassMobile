@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "تُستخدم الكاميرا لمسح رموز QR عند إعداد كلمات المرور لمرة واحدة (TOTP).";
+"NSFaceIDUsageDescription" = "يُستخدم Face ID لفتح قواعد البيانات التي فعّلت لها الفتح بالمقاييس الحيوية.";
+"NSLocalNetworkUsageDescription" = "يتصل التطبيق بخادم WebDAV الذي تختاره، بما في ذلك الخوادم على شبكتك المحلية.";

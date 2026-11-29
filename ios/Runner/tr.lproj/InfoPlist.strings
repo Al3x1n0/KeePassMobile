@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "TOTP ayarlanırken QR kodlarını taramak için kamera kullanılır.";
+"NSFaceIDUsageDescription" = "Biyometrik kilit açmayı etkinleştirdiğiniz veritabanlarının kilidini açmak için Face ID kullanılır.";
+"NSLocalNetworkUsageDescription" = "Uygulama, yerel ağınızdakiler dahil olmak üzere seçtiğiniz WebDAV sunucusuna bağlanır.";

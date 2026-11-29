@@ -453,7 +453,12 @@ void main() {
       findsOneWidget,
     );
     expect(tester.widget<AppBar>(find.byType(AppBar)).bottom, isNull);
-    expect(find.byIcon(Icons.delete_forever_outlined), findsNothing);
+    final emptyBin = find.widgetWithIcon(
+      IconButton,
+      Icons.delete_forever_outlined,
+    );
+    expect(tester.widget<IconButton>(emptyBin).tooltip, l10n.recycleBinEmpty);
+    expect(tester.widget<IconButton>(emptyBin).onPressed, isNotNull);
     expect(find.byTooltip(l10n.groupAddEntry), findsNothing);
 
     // when

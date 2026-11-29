@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSCameraUsageDescription</key>
-	<string>La fotocamera serve a scansionare i codici QR per configurare il TOTP.</string>
+	<string>Use the camera to scan QR codes when setting up TOTP.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
@@ -40,9 +40,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSFaceIDUsageDescription</key>
-	<string>KeePassMobile usa Face ID per sbloccare i database su cui hai attivato lo sblocco biometrico.</string>
+	<string>Use Face ID to unlock databases for which you have enabled biometric unlock.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>KeePassMobile si collega al server WebDAV che indichi, anche nella rete locale.</string>
+	<string>Connect to the WebDAV server you choose, including servers on your local network.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

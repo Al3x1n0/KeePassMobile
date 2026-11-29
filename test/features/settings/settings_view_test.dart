@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:keepass_mobile/features/autofill/autofill_channel.dart';
 import 'package:keepass_mobile/shared/ui/url_opener.dart';
 import 'package:keepass_mobile/shared/settings/app_locale.dart';
+import 'package:keepass_mobile/shared/settings/app_languages.dart';
 
 import 'dart:async';
 
@@ -333,7 +334,9 @@ void main() {
   testWidgets('language sheet switches UI immediately and restores system', (
     tester,
   ) async {
-    viewport(tester, const Size(800, 3000));
+    viewport(tester, const Size(320, 640));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     tester.binding.platformDispatcher.localesTestValue = [const Locale('ro')];
     addTearDown(tester.binding.platformDispatcher.clearLocalesTestValue);
     final scope = await container(version: Future.value('1.2.3'));
@@ -354,31 +357,53 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (final choice in ['Italiano', 'English', 'Italiano', 'Sistema']) {
-      final label = scope.read(appLocaleProvider).languageCode == 'it'
-          ? 'Lingua'
-          : 'Language';
-      await tester.scrollUntilVisible(find.text(label), 350);
-      await tester.tap(find.text(label));
+    for (final code in ['ko', 'zh_Hant', 'ar', null]) {
+      final strings = lookupAppLocalizations(scope.read(appLocaleProvider));
+      final languageTile = find.text(strings.settingsLanguage);
+      tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position
+          .jumpTo(0);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(choice).last);
-      await tester.pumpAndSettle();
-      final italian = choice == 'Italiano';
-      expect(find.text(italian ? 'Impostazioni' : 'Settings'), findsOneWidget);
-      expect(
-        scope.read(appSettingsProvider).languageCode,
-        choice == 'Sistema'
-            ? null
-            : italian
-            ? 'it'
-            : 'en',
+      await tester.scrollUntilVisible(
+        languageTile.hitTestable(),
+        180,
+        maxScrolls: 100,
       );
+      await tester.pumpAndSettle();
+      await tester.tap(languageTile);
+      await tester.pumpAndSettle();
+      final sheet = find.byType(BottomSheet);
+      final choice =
+          appLanguageNames[appLocaleFromCode(code)] ??
+          strings.settingsLanguageSystem;
+      final option = find.descendant(of: sheet, matching: find.text(choice));
+      final scroll = find
+          .descendant(of: sheet, matching: find.byType(Scrollable))
+          .first;
+      expect(
+        tester.state<ScrollableState>(scroll).position.maxScrollExtent,
+        greaterThan(0),
+      );
+      await tester.ensureVisible(option);
+      await tester.pumpAndSettle();
+      expect(option.hitTestable(), findsOneWidget);
+      await tester.tap(option);
+      await tester.pumpAndSettle();
+      final expected = appLocaleFromCode(code) ?? const Locale('en');
+      expect(
+        find.text(lookupAppLocalizations(expected).settingsTitle),
+        findsOneWidget,
+      );
+      expect(scope.read(appLocaleProvider), expected);
+      expect(scope.read(appSettingsProvider).languageCode, code);
       expect(
         AppSettingsRepository(scope.read(sharedPreferencesProvider))
             .load()
             .languageCode,
-        scope.read(appSettingsProvider).languageCode,
+        code,
       );
+      expect(tester.takeException(), isNull);
     }
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -723,7 +748,14 @@ void main() {
     },
   );
 
-  for (final locale in [const Locale('it'), const Locale('en')]) {
+  for (final locale in const [
+    Locale('it'),
+    Locale('en'),
+    Locale('de'),
+    Locale('ru'),
+    Locale('ar'),
+    Locale('ur'),
+  ]) {
     testWidgets(
       'Impostazioni ${locale.languageCode}: testo doppio a 320 dp senza overflow',
       (tester) async {

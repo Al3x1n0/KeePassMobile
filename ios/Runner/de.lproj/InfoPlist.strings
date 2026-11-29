@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "Zum Einrichten von TOTP werden QR-Codes mit der Kamera gescannt.";
+"NSFaceIDUsageDescription" = "Face ID entsperrt Datenbanken, für die du das biometrische Entsperren aktiviert hast.";
+"NSLocalNetworkUsageDescription" = "Die App verbindet sich mit dem von dir gewählten WebDAV-Server, auch in deinem lokalen Netzwerk.";

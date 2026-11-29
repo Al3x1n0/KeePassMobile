@@ -1,0 +1,3 @@
+"NSCameraUsageDescription" = "L’appareil photo permet de scanner les codes QR lors de la configuration de TOTP.";
+"NSFaceIDUsageDescription" = "Face ID permet d’ouvrir les bases de données pour lesquelles vous avez activé le déverrouillage biométrique.";
+"NSLocalNetworkUsageDescription" = "L’app se connecte au serveur WebDAV de votre choix, y compris sur votre réseau local.";

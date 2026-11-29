@@ -674,7 +674,14 @@ void main() {
     }
   }
 
-  for (final locale in [const Locale('it'), const Locale('en')]) {
+  for (final locale in const [
+    Locale('it'),
+    Locale('en'),
+    Locale('de'),
+    Locale('ru'),
+    Locale('ar'),
+    Locale('ur'),
+  ]) {
     testWidgets(
       'Genera ${locale.languageCode}: compatta con testo 2x e disabilitata senza valore',
       (tester) async {
@@ -734,8 +741,16 @@ void main() {
               .onPressed,
           isNull,
         );
-        await tester.drag(list, const Offset(0, 5000));
+        scrollable.position.jumpTo(0);
         await tester.pumpAndSettle();
+        final copy = find.byTooltip(strings.entryCopy(strings.entryPassword));
+        await tester.scrollUntilVisible(
+          copy,
+          140,
+          scrollable: find
+              .descendant(of: list, matching: find.byType(Scrollable))
+              .first,
+        );
         expect(
           tester
               .widget<IconButton>(

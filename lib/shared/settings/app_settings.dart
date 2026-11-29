@@ -1,9 +1,12 @@
+import 'dart:ui' show Locale;
+
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../storage/preferences.dart';
+import 'app_languages.dart';
 
 /// Impostazioni dell'app (`pref_app_security.xml` e `pref_app_display.xml` di
 /// Keepass2Android). Nessun valore sensibile: stanno nelle preferenze (SEC-03).
@@ -29,10 +32,8 @@ class AppSettings {
     this.rememberKeyFile = true,
     this.cacheRemoteFiles = true,
     this.themeMode = ThemeMode.system,
-    String? languageCode,
-  }) : languageCode = languageCode == 'it' || languageCode == 'en'
-           ? languageCode
-           : null;
+    this._languageCode,
+  });
 
   /// 30 secondi al posto dei 5 minuti di
   /// Keepass2Android.
@@ -127,8 +128,9 @@ class AppSettings {
   final ThemeMode themeMode;
 
   /// Lingua scelta; `null` segue le lingue supportate del sistema.
-  final String? languageCode;
-  static const languageCodes = ['it', 'en'];
+  Locale? get language => appLocaleFromCode(_languageCode);
+  String? get languageCode => language?.toString();
+  final String? _languageCode;
 
   static const _keep = Object();
 

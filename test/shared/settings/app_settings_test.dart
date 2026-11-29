@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keepass_mobile/shared/settings/app_languages.dart';
 import 'package:keepass_mobile/shared/settings/app_settings.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -11,7 +12,9 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final repo = AppSettingsRepository(prefs);
       expect(repo.load().languageCode, isNull);
-      for (final code in ['it', 'en']) {
+      for (final code in appLanguageNames.keys.map(
+        (locale) => locale.toString(),
+      )) {
         final settings = const AppSettings().copyWith(languageCode: code);
         await repo.save(settings);
         expect(repo.load(), settings);
@@ -21,7 +24,7 @@ void main() {
       await repo.save(repo.load().copyWith(languageCode: null));
       expect(repo.load().languageCode, isNull);
       expect(prefs.containsKey('settings.language_code'), isFalse);
-      for (final invalid in ['ro', 'IT', '', 42]) {
+      for (final invalid in ['ro', 'it_BAD_TAG', '', 42]) {
         if (invalid is String) {
           await prefs.setString('settings.language_code', invalid);
           expect(AppSettings(languageCode: invalid).languageCode, isNull);

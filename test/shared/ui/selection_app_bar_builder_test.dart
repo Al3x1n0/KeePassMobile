@@ -12,10 +12,13 @@ void main() {
   var calls = 0;
   late StateSetter update;
 
-  Future<void> pumpPage(WidgetTester tester) => tester.pumpWidget(
+  Future<void> pumpPage(
+    WidgetTester tester, {
+    Locale locale = const Locale('it'),
+  }) => tester.pumpWidget(
     MaterialApp(
       theme: buildLightTheme(),
-      locale: const Locale('it'),
+      locale: locale,
       localizationsDelegates: [
         ...GlobalMaterialLocalizations.delegates,
         ...AppLocalizations.localizationsDelegates,
@@ -49,6 +52,27 @@ void main() {
     enabled = true;
     calls = 0;
   });
+
+  for (final locale in const [Locale('ar'), Locale('ur')]) {
+    testWidgets('$locale aligns the select-all action at the right edge', (
+      tester,
+    ) async {
+      await pumpPage(tester, locale: locale);
+      await tester.pumpAndSettle();
+      final row = find.text(lookupAppLocalizations(locale).itemsSelectAllShort);
+      expect(
+        tester.getCenter(row).dx,
+        greaterThan(tester.getCenter(find.byType(AppBar)).dx),
+      );
+      final align = find.ancestor(
+        of: row,
+        matching: find.byWidgetPredicate(
+          (w) => w is Align && w.alignment == AlignmentDirectional.bottomStart,
+        ),
+      );
+      expect(align, findsOneWidget);
+    });
+  }
 
   testWidgets(
     'riga e contenuto scorrono insieme durante collasso ed espansione',

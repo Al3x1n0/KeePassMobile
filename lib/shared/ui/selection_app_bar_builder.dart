@@ -43,7 +43,7 @@ class SelectionAppBarBuilder extends StatelessWidget {
               preferredSize: Size.fromHeight(_rowHeight * factor),
               child: ClipRect(
                 child: Align(
-                  alignment: Alignment.bottomLeft,
+                  alignment: AlignmentDirectional.bottomStart,
                   heightFactor: factor,
                   child: SizedBox(
                     height: _rowHeight,

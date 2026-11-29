@@ -1,5 +1,3 @@
-import 'package:keepass_mobile/shared/settings/app_locale.dart';
-
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
@@ -12,6 +10,9 @@ import 'package:keepass_mobile/features/unlock/relock.dart';
 import 'package:keepass_mobile/shared/database/database_session.dart';
 import 'package:keepass_mobile/shared/security/device_security.dart';
 import 'package:keepass_mobile/shared/security/external_activity.dart';
+import 'package:keepass_mobile/l10n/app_localizations.dart';
+import 'package:keepass_mobile/shared/settings/app_languages.dart';
+import 'package:keepass_mobile/shared/settings/app_locale.dart';
 import 'package:keepass_mobile/shared/settings/app_settings.dart';
 import 'package:keepass_mobile/shared/storage/file_storage.dart';
 import 'package:keepass_mobile/shared/storage/preferences.dart';
@@ -423,7 +424,7 @@ void main() {
       open(container);
       await settle(tester);
       expect(security.notification?.text, 'Database open');
-      for (final code in ['it', 'en', 'it', null]) {
+      for (final code in ['it', 'ar', 'zh_Hant', null]) {
         await tester.runAsync(
           () => container
               .read(appSettingsProvider.notifier)
@@ -435,7 +436,11 @@ void main() {
         );
         await settle(tester);
         final texts = container.read(openNotificationTextsProvider);
-        expect(texts.lock, code == 'it' ? 'Blocca' : 'Lock');
+        final strings = lookupAppLocalizations(
+          appLocaleFromCode(code ?? 'en')!,
+        );
+        expect(texts.lock, strings.openNotificationLock);
+        expect(texts.text, strings.openNotificationText);
         expect(security.notification?.lock, texts.lock);
         expect(security.notification?.text, texts.text);
         expect(security.permissionRequests, 1);
