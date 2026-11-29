@@ -22,15 +22,21 @@ class FakeSecureStorage extends TestFlutterSecureStoragePlatform {
 
   /// Errore restituito da letture e scritture finché non torna `null`.
   PlatformException? failure;
+
+  /// Ritardi controllabili per simulare un canale nativo silente.
+  Future<void>? waitForRead;
+  Future<void>? waitForWrite;
+  Future<void>? waitForDelete;
   final options = <Map<String, String>>[];
 
   @override
   Future<String?> read({
     required String key,
     required Map<String, String> options,
-  }) {
+  }) async {
     this.options.add(options);
     if (failure case final f?) throw f;
+    await waitForRead;
     return super.read(key: key, options: options);
   }
 
@@ -39,9 +45,19 @@ class FakeSecureStorage extends TestFlutterSecureStoragePlatform {
     required String key,
     required String value,
     required Map<String, String> options,
-  }) {
+  }) async {
     this.options.add(options);
     if (failure case final f?) throw f;
+    await waitForWrite;
     return super.write(key: key, value: value, options: options);
+  }
+
+  @override
+  Future<void> delete({
+    required String key,
+    required Map<String, String> options,
+  }) async {
+    await waitForDelete;
+    return super.delete(key: key, options: options);
   }
 }

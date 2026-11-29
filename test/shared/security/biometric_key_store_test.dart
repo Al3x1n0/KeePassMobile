@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,6 +9,8 @@ import 'package:kpasslib/kpasslib.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+
+import 'package:keepass_mobile/shared/security/external_activity.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -146,4 +150,97 @@ void main() {
     expect(store.isEnabled(other), isFalse);
     expect(platform.data, isEmpty);
   });
+  testWidgets(
+    'canale silente: lettura limitata senza disattivare la biometria',
+    (tester) async {
+      await store.store(file, key(), texts: texts);
+      final external = ExternalActivity();
+      store = BiometricKeyStore(
+        await SharedPreferences.getInstance(),
+        externalActivity: external,
+        operationTimeout: const Duration(seconds: 1),
+      );
+      platform.waitForRead = Completer<void>().future;
+      final reading = store.read(file, texts: texts);
+      expect(external.isActive, isTrue);
+      final expectation = expectLater(
+        reading,
+        throwsA(isA<BiometricKeyException>()),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await expectation;
+      expect(external.isActive, isFalse);
+      expect(store.isEnabled(file), isTrue);
+    },
+  );
+
+  testWidgets('scrittura tardiva dopo timeout non attiva il marcatore', (
+    tester,
+  ) async {
+    store = BiometricKeyStore(
+      await SharedPreferences.getInstance(),
+      operationTimeout: const Duration(seconds: 1),
+    );
+    final gate = Completer<void>();
+    platform.waitForWrite = gate.future;
+    final writing = store.store(file, key(), texts: texts);
+    final expectation = expectLater(
+      writing,
+      throwsA(isA<BiometricKeyException>()),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await expectation;
+    gate.complete();
+    await tester.pump();
+    expect(store.isEnabled(file), isFalse);
+  });
+
+  test('rimozione durante attivazione non ripristina la biometria', () async {
+    final gate = Completer<void>();
+    platform.waitForWrite = gate.future;
+    final writing = store.store(file, key(), texts: texts);
+    final expectation = expectLater(
+      writing,
+      throwsA(isA<BiometricKeyException>()),
+    );
+    await store.removeAll();
+    gate.complete();
+    await expectation;
+    expect(store.isEnabled(file), isFalse);
+  });
+
+  testWidgets('cancellazione silente toglie subito il marcatore e termina', (
+    tester,
+  ) async {
+    await store.store(file, key(), texts: texts);
+    store = BiometricKeyStore(
+      await SharedPreferences.getInstance(),
+      operationTimeout: const Duration(seconds: 1),
+    );
+    platform.waitForDelete = Completer<void>().future;
+    final removing = store.remove(file);
+    await tester.pump();
+    expect(store.isEnabled(file), isFalse);
+    await tester.pump(const Duration(seconds: 1));
+    await removing;
+  });
+  testWidgets(
+    'record orfano dopo cancellazione silente non viene autenticato',
+    (tester) async {
+      await store.store(file, key(), texts: texts);
+      store = BiometricKeyStore(
+        await SharedPreferences.getInstance(),
+        operationTimeout: const Duration(seconds: 1),
+      );
+      platform.waitForDelete = Completer<void>().future;
+      final removing = store.remove(file);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      await removing;
+      expect(platform.data, isNotEmpty);
+      final requests = platform.options.length;
+      expect(await store.read(file, texts: texts), isNull);
+      expect(platform.options.length, requests);
+    },
+  );
 }

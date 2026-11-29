@@ -70,10 +70,14 @@ void main() {
     FileStorage? storage,
     RecentPasswordsStore? history,
     DatabaseSessionNotifier? sessions,
+    Duration biometricTimeout = const Duration(seconds: 40),
   }) {
     final container = ProviderContainer.test(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
+        biometricKeyStoreProvider.overrideWith(
+          (ref) => BiometricKeyStore(prefs, operationTimeout: biometricTimeout),
+        ),
         if (storage != null) fileStorageProvider.overrideWithValue(storage),
         if (history != null)
           recentPasswordsStoreProvider.overrideWithValue(history),
@@ -120,6 +124,49 @@ void main() {
       expect(recent.keyFile, refOf('test4.key'));
     },
   );
+
+  test('DB con file chiave rimosso dai recenti: riapertura manuale richiede di riselezionarlo', () async {
+    FakeSecureStorage.install();
+    const texts = BiometricPromptTexts(title: 't', subtitle: 's', cancel: 'c');
+    final container = newContainer();
+    final vm = container.read(unlockViewModelProvider.notifier);
+    final db = picked('test4.kdbx');
+    final keyFile = picked('test4.key');
+    await vm.unlock(
+      args: UnlockArgs(database: db, keyFile: keyFile),
+      password: 'password',
+    );
+    final store = container.read(biometricKeyStoreProvider);
+    await store.store(
+      db.ref,
+      container.read(databaseSessionProvider)!.database.header.transformedKey!,
+      texts: texts,
+    );
+    container.read(databaseSessionProvider.notifier).lock();
+    await container
+        .read(recentFilesProvider.notifier)
+        .forget(RecentFile(database: db.ref, keyFile: keyFile.ref));
+    expect(store.isEnabled(db.ref), isFalse);
+    expect(container.read(recentFilesRepositoryProvider).load(), isEmpty);
+    await vm.unlock(
+      args: UnlockArgs(database: db),
+      password: 'password',
+    );
+    expect(
+      container.read(unlockViewModelProvider).error,
+      isA<InvalidCredentialsError>(),
+    );
+    expect(container.read(databaseSessionProvider), isNull);
+    await vm.unlock(
+      args: UnlockArgs(database: db, keyFile: keyFile),
+      password: 'password',
+    );
+    expect(container.read(databaseSessionProvider), isNotNull);
+    expect(
+      container.read(recentFilesRepositoryProvider).load().single.keyFile,
+      keyFile.ref,
+    );
+  });
 
   test('password errata: errore tipizzato, nessuna sessione, nessun file ricordato', () async {
     final container = newContainer();
@@ -387,8 +434,9 @@ void main() {
     /// se omessa) e blocca.
     Future<(ProviderContainer, KdbxTransformedKey)> enabled({
       List<int>? fingerprint,
+      Duration biometricTimeout = const Duration(seconds: 40),
     }) async {
-      final container = newContainer();
+      final container = newContainer(biometricTimeout: biometricTimeout);
       await container
           .read(unlockViewModelProvider.notifier)
           .unlock(
@@ -420,6 +468,31 @@ void main() {
           args: UnlockArgs(database: picked(name)),
           texts: texts,
         );
+
+    test(
+      'canale silente: sblocco fallisce e permette subito la password',
+      () async {
+        final (container, _) = await enabled(
+          biometricTimeout: const Duration(milliseconds: 10),
+        );
+        secure.waitForRead = Completer<void>().future;
+        await unlockWithBiometrics(container);
+        expect(container.read(unlockViewModelProvider).isLoading, isFalse);
+        expect(
+          container.read(unlockViewModelProvider).error,
+          isA<BiometricKeyException>(),
+        );
+        expect(container.read(databaseSessionProvider), isNull);
+        secure.waitForRead = null;
+        await container
+            .read(unlockViewModelProvider.notifier)
+            .unlock(
+              args: UnlockArgs(database: picked(name)),
+              password: 'password',
+            );
+        expect(container.read(databaseSessionProvider), isNotNull);
+      },
+    );
 
     test('apre il database con la chiave salvata, senza password', () async {
       final (container, _) = await enabled();

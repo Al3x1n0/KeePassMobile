@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -72,6 +73,7 @@ class BiometricKeyStore {
     this._prefs, {
     FlutterSecureStorage? storage,
     this._externalActivity,
+    this.operationTimeout = const Duration(seconds: 40),
   }) : _storage = storage ?? const FlutterSecureStorage();
 
   static const _prefsKey = 'biometric_unlock';
@@ -81,6 +83,10 @@ class BiometricKeyStore {
   final SharedPreferences _prefs;
   final FlutterSecureStorage _storage;
   final ExternalActivity? _externalActivity;
+
+  /// Limite complessivo, anche se il canale nativo non risponde.
+  final Duration operationTimeout;
+  final _revisions = <String, int>{};
 
   /// `true` se la biometria è attiva per [file].
   bool isEnabled(FileRef file) => _markers().containsKey(keyIdOf(file));
@@ -99,6 +105,7 @@ class BiometricKeyStore {
     required BiometricPromptTexts texts,
   }) async {
     final id = keyIdOf(file);
+    final revision = _revisions.putIfAbsent(id, () => 0);
     final clearKey = key.key.bytes;
     final String encodedKey;
     try {
@@ -118,6 +125,9 @@ class BiometricKeyStore {
         iOptions: _ios,
       ),
     );
+    if ((_revisions[id] ?? 0) != revision) {
+      throw const BiometricKeyException(BiometricKeyError.canceled);
+    }
     await _setMarker(id, _toHex(key.fingerprint));
   }
 
@@ -128,10 +138,15 @@ class BiometricKeyStore {
     FileRef file, {
     required BiometricPromptTexts texts,
   }) async {
+    if (!isEnabled(file)) return null;
     final id = keyIdOf(file);
+    final revision = _revisions.putIfAbsent(id, () => 0);
     final raw = await _guard(
       () => _storage.read(key: id, aOptions: _android(texts), iOptions: _ios),
     );
+    if ((_revisions[id] ?? 0) != revision) {
+      throw const BiometricKeyException(BiometricKeyError.canceled);
+    }
     final key = raw == null ? null : _decode(raw);
     if (key == null) await remove(file);
     return key;
@@ -153,13 +168,17 @@ class BiometricKeyStore {
   /// Non chiede la biometria.
   Future<void> remove(FileRef file) async {
     final id = keyIdOf(file);
-    try {
-      await _storage.delete(key: id, aOptions: _android(null), iOptions: _ios);
-    } on PlatformException {
-      // Voce già assente o archivio illeggibile: basta togliere il segno.
-    }
+    _revisions[id] = (_revisions[id] ?? 0) + 1;
     final markers = _markers()..remove(id);
     await _prefs.setString(_prefsKey, jsonEncode(markers));
+    try {
+      await _guard(
+        () =>
+            _storage.delete(key: id, aOptions: _android(null), iOptions: _ios),
+      );
+    } on BiometricKeyException {
+      // Il marcatore è già rimosso: nessun nuovo tentativo automatico.
+    }
     final declined = _prefs.getStringList(_declinedKey);
     if (declined != null && declined.contains(id)) {
       await _prefs.setStringList(_declinedKey, declined..remove(id));
@@ -168,19 +187,29 @@ class BiometricKeyStore {
 
   /// Disattiva la biometria per tutti i file ("Ricorda file recenti" spento).
   Future<void> removeAll() async {
-    for (final id in _markers().keys) {
-      try {
-        await _storage.delete(
-          key: id,
-          aOptions: _android(null),
-          iOptions: _ios,
-        );
-      } on PlatformException {
-        // Come in remove.
-      }
+    final ids = {..._markers().keys, ..._revisions.keys}.toList();
+    for (final id in ids) {
+      _revisions[id] = (_revisions[id] ?? 0) + 1;
     }
     await _prefs.remove(_prefsKey);
     await _prefs.remove(_declinedKey);
+    try {
+      await _guard(() async {
+        for (final id in ids) {
+          try {
+            await _storage.delete(
+              key: id,
+              aOptions: _android(null),
+              iOptions: _ios,
+            );
+          } on PlatformException {
+            // Le altre voci devono essere cancellate anche se una è illeggibile.
+          }
+        }
+      });
+    } on BiometricKeyException {
+      // Marcatori già rimossi anche se il sistema non risponde.
+    }
   }
 
   /// Identificatore della voce: SHA-256 del riferimento al file.
@@ -248,7 +277,10 @@ class BiometricKeyStore {
 
   Future<T> _guard<T>(Future<T> Function() operation) async {
     try {
-      return await (_externalActivity?.run(operation) ?? operation());
+      Future<T> bounded() => operation().timeout(operationTimeout);
+      return await (_externalActivity?.run(bounded) ?? bounded());
+    } on TimeoutException {
+      throw const BiometricKeyException(BiometricKeyError.failed);
     } on PlatformException catch (e) {
       throw BiometricKeyException(errorOf(e));
     } on MissingPluginException {

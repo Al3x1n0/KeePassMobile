@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +12,9 @@ import 'package:keepass_mobile/shared/security/biometric_key_store.dart';
 import 'package:keepass_mobile/shared/settings/app_settings.dart';
 
 import '../../helpers/fake_secure_storage.dart';
+
+import 'package:keepass_mobile/shared/storage/preferences.dart';
+
 import '../../helpers/test_database.dart';
 
 void main() {
@@ -19,9 +24,22 @@ void main() {
 
   setUp(() => secure = FakeSecureStorage.install());
 
-  Future<ProviderContainer> open() async {
+  Future<ProviderContainer> open({
+    Duration biometricTimeout = const Duration(seconds: 40),
+  }) async {
     final (file, reopened) = await saveToTempFile(newTestDatabase());
-    final container = await newTestContainer(file: file, database: reopened);
+    final container = await newTestContainer(
+      file: file,
+      database: reopened,
+      overrides: [
+        biometricKeyStoreProvider.overrideWith(
+          (ref) => BiometricKeyStore(
+            ref.watch(sharedPreferencesProvider),
+            operationTimeout: biometricTimeout,
+          ),
+        ),
+      ],
+    );
     addTearDown(container.dispose);
     container.listen(biometricUnlockViewModelProvider, (_, _) {});
     return container;
@@ -138,5 +156,34 @@ void main() {
         .update(const AppSettings(rememberRecentFiles: false));
 
     expect(enabledFor(container), isFalse);
+  });
+  test('blocco durante attivazione: nessun marcatore ripristinato', () async {
+    final container = await open();
+    final file = container.read(databaseSessionProvider)!.file;
+    final gate = Completer<void>();
+    secure.waitForWrite = gate.future;
+    final enabling = enable(container);
+    await Future<void>.delayed(Duration.zero);
+    container.read(databaseSessionProvider.notifier).lock();
+    gate.complete();
+    await enabling;
+    expect(container.read(biometricKeyStoreProvider).isEnabled(file), isFalse);
+    expect(container.read(databaseSessionProvider), isNull);
+  });
+
+  test('canale silente: attivazione esce dal caricamento', () async {
+    final current = await open(
+      biometricTimeout: const Duration(milliseconds: 10),
+    );
+    await current.read(biometricUnlockViewModelProvider.future);
+    secure.waitForWrite = Completer<void>().future;
+    final enabling = enable(current);
+    expect(current.read(biometricUnlockViewModelProvider).isLoading, isTrue);
+    await enabling;
+    final state = current.read(biometricUnlockViewModelProvider);
+    expect(state.isLoading, isFalse);
+    expect(state.error, isA<BiometricKeyException>());
+    expect(enabledFor(current), isFalse);
+    expect(current.read(databaseSessionProvider)!.hasRawKey, isTrue);
   });
 }

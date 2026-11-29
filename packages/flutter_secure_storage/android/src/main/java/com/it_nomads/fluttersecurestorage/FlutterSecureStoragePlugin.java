@@ -1,6 +1,10 @@
 package com.it_nomads.fluttersecurestorage;
 
 import android.content.Context;
+import android.app.Activity;
+import android.app.Application;
+import android.os.Bundle;
+import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
@@ -12,15 +16,19 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.ArrayDeque;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.flutter.embedding.engine.plugins.FlutterPlugin;
+import io.flutter.embedding.engine.plugins.activity.ActivityAware;
+import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding;
 import io.flutter.plugin.common.BinaryMessenger;
 import io.flutter.plugin.common.MethodCall;
 import io.flutter.plugin.common.MethodChannel;
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler;
 import io.flutter.plugin.common.MethodChannel.Result;
 
-public class FlutterSecureStoragePlugin implements MethodCallHandler, FlutterPlugin {
+public class FlutterSecureStoragePlugin implements MethodCallHandler, FlutterPlugin, ActivityAware {
 
     private static final String TAG = "FlutterSecureStoragePlugin";
     private MethodChannel channel;
@@ -28,6 +36,56 @@ public class FlutterSecureStoragePlugin implements MethodCallHandler, FlutterPlu
     private final Map<String, FlutterSecureStorage> storagesBySharedPreferencesName = new HashMap<>();
     private HandlerThread workerThread;
     private Handler workerThreadHandler;
+    private BiometricPromptController biometricPrompts;
+    private Activity activity;
+    private final ArrayDeque<MethodRunner> operations = new ArrayDeque<>();
+    private MethodRunner active;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Application.ActivityLifecycleCallbacks lifecycle = new Application.ActivityLifecycleCallbacks() {
+        @Override public void onActivityStopped(Activity stopped) {
+            if (stopped == activity && biometricPrompts != null) biometricPrompts.suspend();
+        }
+        @Override public void onActivityCreated(Activity a, Bundle b) {}
+        @Override public void onActivityStarted(Activity a) {}
+        @Override public void onActivityResumed(Activity a) {
+            if (a == activity && biometricPrompts != null) biometricPrompts.resume();
+        }
+        @Override public void onActivityPaused(Activity a) {}
+        @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}
+        @Override public void onActivityDestroyed(Activity a) {}
+    };
+
+    @Override public void onAttachedToActivity(ActivityPluginBinding binding) {
+        activity = binding.getActivity();
+        activity.getApplication().registerActivityLifecycleCallbacks(lifecycle);
+        if (biometricPrompts != null) biometricPrompts.attach(activity);
+    }
+
+    @Override public void onDetachedFromActivity() {
+        if (activity != null) activity.getApplication().unregisterActivityLifecycleCallbacks(lifecycle);
+        activity = null;
+        if (biometricPrompts != null) biometricPrompts.detach();
+    }
+
+    @Override public void onDetachedFromActivityForConfigChanges() { onDetachedFromActivity(); }
+    @Override public void onReattachedToActivityForConfigChanges(ActivityPluginBinding binding) {
+        onAttachedToActivity(binding);
+    }
+
+    // Main-thread queue: initialize and all asynchronous continuations form one operation.
+    private void startNext() {
+        if (active != null || operations.isEmpty() || workerThreadHandler == null) return;
+        active = operations.removeFirst();
+        MethodRunner runner = active;
+        workerThreadHandler.post(runner);
+    }
+
+    private void completed(MethodRunner runner) {
+        if (runner.deadline != null) main.removeCallbacks(runner.deadline);
+        operations.remove(runner);
+        if (active == runner) active = null;
+        startNext();
+    }
 
     public void initInstance(BinaryMessenger messenger, Context context) {
         try {
@@ -36,6 +94,10 @@ public class FlutterSecureStoragePlugin implements MethodCallHandler, FlutterPlu
             workerThread = new HandlerThread("com.it_nomads.fluttersecurestorage.worker");
             workerThread.start();
             workerThreadHandler = new Handler(workerThread.getLooper());
+            final Handler worker = workerThreadHandler;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                biometricPrompts = new BiometricPromptController(command -> worker.post(command));
+            }
 
             channel = new MethodChannel(messenger, "plugins.it_nomads.com/flutter_secure_storage");
             channel.setMethodCallHandler(this);
@@ -51,6 +113,10 @@ public class FlutterSecureStoragePlugin implements MethodCallHandler, FlutterPlu
 
     @Override
     public void onDetachedFromEngine(@NonNull FlutterPluginBinding binding) {
+        onDetachedFromActivity();
+        if (active != null) active.result.error("unavailable", "Storage detached", null);
+        while (!operations.isEmpty()) operations.removeFirst().result.error("unavailable", "Storage detached", null);
+        workerThreadHandler = null;
         if (channel != null) {
             workerThread.quitSafely();
             workerThread = null;
@@ -66,9 +132,18 @@ public class FlutterSecureStoragePlugin implements MethodCallHandler, FlutterPlu
 
     @Override
     public void onMethodCall(@NonNull MethodCall call, @NonNull Result rawResult) {
-        MethodResultWrapper result = new MethodResultWrapper(rawResult);
-        // Run all method calls inside the worker thread instead of the platform thread.
-        workerThreadHandler.post(new MethodRunner(call, result));
+        MethodRunner runner = new MethodRunner(call, rawResult);
+        if (workerThreadHandler == null) {
+            runner.result.error("unavailable", "Storage detached", null);
+            return;
+        }
+        runner.deadline = () -> {
+            if (active == runner && biometricPrompts != null) biometricPrompts.cancel();
+            runner.result.error("timeout", "BIOMETRIC_TIMEOUT", null);
+        };
+        main.postDelayed(runner.deadline, 35_000);
+        operations.addLast(runner);
+        startNext();
     }
 
     @SuppressWarnings("unchecked")
@@ -84,7 +159,7 @@ public class FlutterSecureStoragePlugin implements MethodCallHandler, FlutterPlu
         return (String) arguments.get("value");
     }
 
-    private FlutterSecureStorage getOrCreateStorage(FlutterSecureStorageConfig config) {
+    FlutterSecureStorage getOrCreateStorage(FlutterSecureStorageConfig config) {
         // Use "ns:" prefix for storageNamespace to avoid collisions with legacy
         // sharedPreferencesName keys in the map. The key prefix is included so two
         // configs sharing a namespace/name but using different key prefixes don't
@@ -99,6 +174,7 @@ public class FlutterSecureStoragePlugin implements MethodCallHandler, FlutterPlu
                 return existing;
             }
             FlutterSecureStorage created = new FlutterSecureStorage(applicationContext);
+            created.setBiometricPrompts(biometricPrompts);
             storagesBySharedPreferencesName.put(name, created);
             return created;
         }
@@ -111,24 +187,38 @@ public class FlutterSecureStoragePlugin implements MethodCallHandler, FlutterPlu
 
         private final Result methodResult;
         private final Handler handler = new Handler(Looper.getMainLooper());
+        private final AtomicBoolean finished = new AtomicBoolean();
+        private final Runnable completion;
 
         MethodResultWrapper(Result methodResult) {
+            this(methodResult, () -> {});
+        }
+
+        MethodResultWrapper(Result methodResult, Runnable completion) {
             this.methodResult = methodResult;
+            this.completion = completion;
+        }
+
+        private void reply(Runnable response) {
+            if (!finished.compareAndSet(false, true)) return;
+            handler.post(() -> {
+                try { response.run(); } finally { completion.run(); }
+            });
         }
 
         @Override
         public void success(final Object result) {
-            handler.post(() -> methodResult.success(result));
+            reply(() -> methodResult.success(result));
         }
 
         @Override
         public void error(@NonNull final String errorCode, final String errorMessage, final Object errorDetails) {
-            handler.post(() -> methodResult.error(errorCode, errorMessage, errorDetails));
+            reply(() -> methodResult.error(errorCode, errorMessage, errorDetails));
         }
 
         @Override
         public void notImplemented() {
-            handler.post(methodResult::notImplemented);
+            reply(methodResult::notImplemented);
         }
     }
 
@@ -137,16 +227,18 @@ public class FlutterSecureStoragePlugin implements MethodCallHandler, FlutterPlu
      */
     class MethodRunner implements Runnable {
         private final MethodCall call;
-        private final Result result;
+        private final MethodResultWrapper result;
+        private Runnable deadline;
 
         MethodRunner(MethodCall call, Result result) {
             this.call = call;
-            this.result = result;
+            this.result = new MethodResultWrapper(result, () -> completed(this));
         }
 
         @SuppressWarnings("unchecked")
         @Override
         public void run() {
+            if (result.finished.get()) return;
             // Guard MethodChannel payload before initialize(); funnel unexpected exceptions to result.error.
             try {
                 if (call == null || call.arguments == null) {
@@ -176,10 +268,12 @@ public class FlutterSecureStoragePlugin implements MethodCallHandler, FlutterPlu
                 FlutterSecureStorage secureStorage = getOrCreateStorage(config);
                 // KeePassMobile: testi della richiesta biometrica di questa chiamata.
                 secureStorage.setPromptConfig(config);
+                secureStorage.setOperationActive(() -> !result.finished.get());
 
                 secureStorage.initialize(config, new SecurePreferencesCallback<>() {
                 @Override
                 public void onSuccess(Void unused) {
+                    if (result.finished.get()) return;
                     try {
                         switch (call.method) {
                             case "write": {

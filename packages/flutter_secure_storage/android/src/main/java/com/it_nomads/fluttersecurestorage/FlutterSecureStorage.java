@@ -6,7 +6,6 @@ import android.content.SharedPreferences;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.os.Build;
-import android.os.CancellationSignal;
 import android.util.Base64;
 import android.util.Log;
 
@@ -23,9 +22,6 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.concurrent.Executor;
-import java.util.concurrent.Executors;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.crypto.Cipher;
 
@@ -46,6 +42,17 @@ public class FlutterSecureStorage {
     }
     @NonNull
     private final Context context;
+
+    private BiometricPromptController biometricPrompts;
+    private java.util.function.BooleanSupplier operationActive = () -> true;
+
+    void setOperationActive(java.util.function.BooleanSupplier active) {
+        operationActive = active;
+    }
+
+    void setBiometricPrompts(BiometricPromptController prompts) {
+        biometricPrompts = prompts;
+    }
 
     private SharedPreferences preferences;
     private StorageCipher storageCipher;
@@ -1273,74 +1280,12 @@ public class FlutterSecureStorage {
             return;
         }
 
-        BiometricPrompt.CryptoObject crypto = new BiometricPrompt.CryptoObject(cipher);
-        final FlutterSecureStorageConfig texts = promptConfig != null ? promptConfig : config;
-        // KeePassMobile: una sola risposta per richiesta (pulsante negativo o
-        // callback del sistema).
-        final AtomicBoolean finished = new AtomicBoolean(false);
-
-        CancellationSignal cancellationSignal = new CancellationSignal();
-        Executor executor = Executors.newSingleThreadExecutor();
-
-        BiometricPrompt.Builder promptInfoBuilder = new BiometricPrompt.Builder(context)
-                .setTitle(texts.getBiometricPromptTitle())
-                .setSubtitle(texts.getPrefOptionBiometricPromptSubtitle());
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            int authenticators = config.isStrongBiometricOnly()
-                    ? BiometricManager.Authenticators.BIOMETRIC_STRONG
-                    : BiometricManager.Authenticators.BIOMETRIC_STRONG | BiometricManager.Authenticators.DEVICE_CREDENTIAL;
-            promptInfoBuilder.setAllowedAuthenticators(authenticators);
-            // DEVICE_CREDENTIAL as a fallback conflicts with a negative button; only add one
-            // when using strong-biometric-only (no credential fallback).
-            if (config.isStrongBiometricOnly()) {
-                promptInfoBuilder.setNegativeButton(texts.getBiometricPromptNegativeButton(), executor, (dialog, which) -> {
-                    // KeePassMobile: l'azione era vuota e l'operazione non finiva mai.
-                    // Come BiometricPrompt.BIOMETRIC_ERROR_NEGATIVE_BUTTON (13).
-                    if (finished.compareAndSet(false, true)) {
-                        securePreferencesCallback.onError(new Exception("Biometric authentication error [13]: negative button"));
-                    }
-                });
-            }
-        } else {
-            // Android 10 (API level 29) and lower: setAllowedAuthenticators is unavailable.
-            // Device credentials are not enabled (setDeviceCredentialAllowed defaults to false),
-            // so a negative button is required.
-            promptInfoBuilder.setNegativeButton(texts.getBiometricPromptNegativeButton(), executor, (dialog, which) -> {
-                // KeePassMobile: l'azione era vuota e l'operazione non finiva mai.
-                // Come BiometricPrompt.BIOMETRIC_ERROR_NEGATIVE_BUTTON (13).
-                if (finished.compareAndSet(false, true)) {
-                    securePreferencesCallback.onError(new Exception("Biometric authentication error [13]: negative button"));
-                }
-            });
+        if (biometricPrompts == null) {
+            securePreferencesCallback.onError(new Exception("BIOMETRIC_UNAVAILABLE: No activity binding"));
+            return;
         }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            promptInfoBuilder.setConfirmationRequired(config.isBiometricConfirmationRequired());
-        }
-
-        BiometricPrompt promptInfo = promptInfoBuilder.build();
-
-        BiometricPrompt.AuthenticationCallback callback = new BiometricPrompt.AuthenticationCallback() {
-            @Override
-            public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
-                super.onAuthenticationSucceeded(result);
-                if (finished.compareAndSet(false, true)) {
-                    securePreferencesCallback.onSuccess(result);
-                }
-            }
-
-            @Override
-            public void onAuthenticationError(int errorCode, CharSequence errString) {
-                super.onAuthenticationError(errorCode, errString);
-                Log.e(TAG, "Biometric authentication error [" + errorCode + "]: " + errString);
-                if (finished.compareAndSet(false, true)) {
-                    securePreferencesCallback.onError(new Exception("Biometric authentication error [" + errorCode + "]: " + errString));
-                }
-            }
-        };
-
-        promptInfo.authenticate(crypto, cancellationSignal, executor, callback);
+        biometricPrompts.authenticate(cipher, config,
+                promptConfig != null ? promptConfig : config, securePreferencesCallback, operationActive);
     }
 
     /**

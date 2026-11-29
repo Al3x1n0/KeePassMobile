@@ -36,6 +36,10 @@ class BiometricUnlockViewModel extends AsyncNotifier<bool> {
       // Solo dopo la conferma: se l'utente annulla, la sessione conserva la
       // chiave completa e la KDF resta modificabile.
       try {
+        if (!ref.mounted ||
+            !identical(ref.read(databaseSessionProvider), session)) {
+          throw const BiometricKeyException(BiometricKeyError.canceled);
+        }
         notifier.useTransformedKeyOnly();
       } on Exception {
         // Database bloccato durante la richiesta biometrica.
