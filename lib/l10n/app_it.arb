@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "Disattivando \"Ricorda file recenti\" verrà rimosso anche il database d'esempio, che non potrà più essere ripristinato. Confermi di voler continuare?",
   "demoDatabaseRemoveConfirm": "Conferma",
   "fileSelectTitle": "Apri database",
+  "fileSelectOpenMenu": "Apri azioni database",
   "fileSelectOpenFile": "Apri file",
   "fileSelectNewDatabase": "Nuovo DB",
   "fileSelectRecentFiles": "File recenti",

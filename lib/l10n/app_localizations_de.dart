@@ -62,6 +62,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get fileSelectTitle => 'Datenbank öffnen';
 
   @override
+  String get fileSelectOpenMenu => 'Database actions';
+
+  @override
   String get fileSelectOpenFile => 'Datei öffnen';
 
   @override

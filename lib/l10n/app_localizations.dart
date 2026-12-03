@@ -231,6 +231,12 @@ abstract class AppLocalizations {
   /// **'Open database'**
   String get fileSelectTitle;
 
+  /// No description provided for @fileSelectOpenMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Database actions'**
+  String get fileSelectOpenMenu;
+
   /// No description provided for @fileSelectOpenFile.
   ///
   /// In en, this message translates to:

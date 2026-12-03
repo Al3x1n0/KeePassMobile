@@ -72,6 +72,8 @@ void main() {
   ) async {
     await pumpApp(tester);
 
+    await tester.tap(find.byTooltip(l10n.fileSelectOpenMenu));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.fileSelectOpenFile));
     await tester.pumpAndSettle();
 

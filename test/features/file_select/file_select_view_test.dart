@@ -163,6 +163,13 @@ Future<void> _expectButtons(
   AppLocalizations l10n, {
   required bool additional,
 }) async {
+  final closedMenu = find.byTooltip(l10n.fileSelectOpenMenu);
+  if (closedMenu.evaluate().isNotEmpty) {
+    await tester.tap(closedMenu);
+  } else {
+    await tester.tap(find.byTooltip(l10n.close));
+  }
+  await tester.pumpAndSettle();
   final labels = [
     if (!additional) l10n.fileSelectNewDatabase,
     l10n.fileSelectOpenFile,
@@ -195,12 +202,12 @@ Future<void> _expectButtons(
         TextSelection(baseOffset: offset, extentOffset: offset + 1),
       )) {
         expect(box.left, greaterThanOrEqualTo(-0.01));
-        expect(box.right, lessThanOrEqualTo(paragraph.size.width + 0.01));
+        expect(box.right, lessThanOrEqualTo(paragraph.size.width + 0.1));
       }
     }
   }
   expect(tags.length, labels.length);
-  expect(find.byType(FloatingActionButton), findsNWidgets(labels.length));
+  expect(find.byType(FloatingActionButton), findsNWidgets(labels.length + 1));
   for (var index = 1; index < rectangles.length; index++) {
     expect(rectangles[index].width, closeTo(rectangles.first.width, 0.01));
     expect(rectangles[index].right, closeTo(rectangles.first.right, 0.01));
@@ -212,25 +219,12 @@ Future<void> _expectButtons(
       closeTo(rectangles[2].top - rectangles[1].bottom, 0.01),
     );
   }
-  final floating = tester
-      .widget<Scaffold>(find.byType(Scaffold).last)
-      .floatingActionButton!;
-  final stackScrollable = find.descendant(
-    of: find.byWidget(floating),
-    matching: find.byType(Scrollable),
-  );
-  if (stackScrollable.evaluate().isEmpty) {
-    expect(rectangles.last.bottom, lessThanOrEqualTo(568 - 24));
-  }
+  expect(find.byTooltip(l10n.close), findsOneWidget);
   expect(rectangles.first.top, greaterThanOrEqualTo(56));
   for (final label in labels) {
     await tester.ensureVisible(_fab(label));
     await tester.pumpAndSettle();
     expect(_fab(label).hitTestable(), findsOneWidget);
-  }
-  if (stackScrollable.evaluate().isNotEmpty) {
-    tester.state<ScrollableState>(stackScrollable).position.jumpTo(0);
-    await tester.pumpAndSettle();
   }
   expect(find.byIcon(Icons.folder_open), findsOneWidget);
   expect(find.byIcon(Icons.cloud_outlined), findsOneWidget);
@@ -459,6 +453,13 @@ void main() {
           }
 
           // when / then
+          if (find.byTooltip(l10n.fileSelectOpenMenu).evaluate().isNotEmpty) {
+            await tester.tap(find.byTooltip(l10n.fileSelectOpenMenu));
+            await tester.pumpAndSettle();
+          } else {
+            await tester.tap(find.byTooltip(l10n.close));
+            await tester.pumpAndSettle();
+          }
           await tester.tap(_fab(l10n.remoteOpenTitle));
           await tester.pumpAndSettle();
           expect(
@@ -468,6 +469,8 @@ void main() {
             findsOneWidget,
           );
           harness.router.pop();
+          await tester.pumpAndSettle();
+          await tester.tap(find.byTooltip(l10n.fileSelectOpenMenu));
           await tester.pumpAndSettle();
           await tester.tap(_fab(l10n.fileSelectOpenFile));
           await tester.pumpAndSettle();

@@ -62,6 +62,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get fileSelectTitle => 'Открыть базу данных';
 
   @override
+  String get fileSelectOpenMenu => 'Database actions';
+
+  @override
   String get fileSelectOpenFile => 'Открыть файл';
 
   @override

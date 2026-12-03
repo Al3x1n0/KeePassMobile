@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "Turning off \"Remember recent files\" will also remove the example database, which cannot be restored. Confirm continuing?",
   "demoDatabaseRemoveConfirm": "Confirm",
   "fileSelectTitle": "Open database",
+  "fileSelectOpenMenu": "Database actions",
   "fileSelectOpenFile": "Open file",
   "fileSelectNewDatabase": "New DB",
   "fileSelectRecentFiles": "Recent files",

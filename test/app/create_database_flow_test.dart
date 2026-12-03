@@ -64,6 +64,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.tap(find.byTooltip(l10n.fileSelectOpenMenu));
+      await tester.pumpAndSettle();
       await tester.tap(
         find.widgetWithText(FloatingActionButton, l10n.fileSelectNewDatabase),
       );

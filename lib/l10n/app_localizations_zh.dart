@@ -59,6 +59,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fileSelectTitle => '打开数据库';
 
   @override
+  String get fileSelectOpenMenu => 'Database actions';
+
+  @override
   String get fileSelectOpenFile => '打开文件';
 
   @override

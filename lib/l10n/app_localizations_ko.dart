@@ -60,6 +60,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get fileSelectTitle => '데이터베이스 열기';
 
   @override
+  String get fileSelectOpenMenu => 'Database actions';
+
+  @override
   String get fileSelectOpenFile => '파일 열기';
 
   @override

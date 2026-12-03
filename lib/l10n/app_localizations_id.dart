@@ -62,6 +62,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get fileSelectTitle => 'Buka basis data';
 
   @override
+  String get fileSelectOpenMenu => 'Database actions';
+
+  @override
   String get fileSelectOpenFile => 'Buka berkas';
 
   @override

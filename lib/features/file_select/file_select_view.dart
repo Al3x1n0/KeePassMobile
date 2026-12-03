@@ -43,6 +43,12 @@ class _InitialDatabaseOpen {
 }
 
 class _FileSelectViewState extends ConsumerState<FileSelectView> {
+  bool _menuOpen = false;
+
+  void _closeMenu() {
+    if (_menuOpen) setState(() => _menuOpen = false);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -132,222 +138,236 @@ class _FileSelectViewState extends ConsumerState<FileSelectView> {
           );
         }
         painter.dispose();
-        final stackHeight =
-            buttonHeights.values.fold(0.0, (sum, height) => sum + height) +
-            (labels.length - 1) * AppSpacing.s;
-        // Se la pila non entra, scorre senza coprire AppBar e contenuti.
-        final visibleStackHeight = math.min(
-          stackHeight,
-          math.max(
-            AppFileSelectLayout.fabMinHeight,
-            constraints.maxHeight -
-                media.padding.vertical -
-                media.viewInsets.bottom -
-                kToolbarHeight -
-                AppSpacing.m * 2 -
-                AppFileSelectLayout.contentMinHeight,
-          ),
-        );
-        final bottomClearance =
-            visibleStackHeight + AppSpacing.m * 2 + media.padding.bottom;
+        final bottomClearance = 56.0 + media.padding.bottom;
 
-        Widget action(
-          String label,
-          IconData icon,
-          String tag,
-          VoidCallback onPressed,
-        ) => SizedBox(
-          height: buttonHeights[label],
-          child: FloatingActionButton.extended(
-            heroTag: '$tag-${widget.additional}',
-            onPressed: onPressed,
-            icon: Icon(icon),
-            extendedTextStyle: textStyle,
-            extendedIconLabelSpacing: AppSpacing.s,
-            extendedPadding: AppFileSelectLayout.fabPadding,
-            label: SizedBox(width: labelWidth, child: Text(label)),
-          ),
-        );
-
-        final buttons = SizedBox(
-          width: labelWidth + labelChrome,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (!widget.additional) ...[
-                action(
-                  l10n.fileSelectNewDatabase,
-                  Icons.note_add_outlined,
-                  'file-select-new',
-                  () => context.push(AppRoutes.createDatabase),
-                ),
-                const SizedBox(height: AppSpacing.s),
-              ],
-              action(
-                l10n.fileSelectOpenFile,
-                Icons.folder_open,
-                'file-select-file',
-                _openFile,
-              ),
-              const SizedBox(height: AppSpacing.s),
-              action(
-                l10n.remoteOpenTitle,
-                Icons.cloud_outlined,
-                'file-select-server',
-                () => context.push(
-                  widget.additional
-                      ? AppRoutes.additionalRemote
-                      : AppRoutes.remoteOpen,
-                ),
-              ),
-            ],
-          ),
-        );
-
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(l10n.fileSelectTitle),
-            actions: [
-              if (!widget.additional)
-                IconButton(
-                  tooltip: l10n.settingsTitle,
-                  icon: const Icon(Icons.settings_outlined),
-                  onPressed: () => context.push(AppRoutes.appSettings),
-                ),
-            ],
-          ),
-          floatingActionButton: Theme(
-            data: theme.copyWith(
-              floatingActionButtonTheme: fabTheme.copyWith(
-                extendedSizeConstraints: const BoxConstraints(
-                  minHeight: AppFileSelectLayout.fabMinHeight,
-                ),
-              ),
-            ),
-            child: stackHeight > visibleStackHeight
-                ? SizedBox(
-                    height: visibleStackHeight,
-                    child: SingleChildScrollView(
-                      primary: false,
-                      child: buttons,
-                    ),
-                  )
-                : buttons,
-          ),
-          body: SafeArea(
-            bottom: false,
-            child: recents.isEmpty
-                ? LayoutBuilder(
-                    builder: (context, constraints) => SingleChildScrollView(
-                      padding: EdgeInsets.only(bottom: bottomClearance),
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          minHeight: math.max(
-                            0,
-                            constraints.maxHeight - bottomClearance,
-                          ),
+        final content = SafeArea(
+          bottom: false,
+          child: recents.isEmpty
+              ? LayoutBuilder(
+                  builder: (context, constraints) => SingleChildScrollView(
+                    padding: EdgeInsets.only(bottom: bottomClearance),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        minHeight: math.max(
+                          0,
+                          constraints.maxHeight - bottomClearance,
                         ),
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppSpacing.l),
-                            child: Text(
-                              l10n.fileSelectNoRecent,
-                              textAlign: TextAlign.center,
-                            ),
+                      ),
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.l),
+                          child: Text(
+                            l10n.fileSelectNoRecent,
+                            textAlign: TextAlign.center,
                           ),
                         ),
                       ),
                     ),
-                  )
-                : ListView.builder(
-                    padding: EdgeInsets.only(bottom: bottomClearance),
-                    itemCount: recents.length + 1,
-                    itemBuilder: (context, index) {
-                      if (index == 0) {
-                        return Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.m,
-                            AppSpacing.m,
-                            AppSpacing.m,
-                            AppSpacing.s,
-                          ),
-                          child: Semantics(
-                            header: true,
-                            child: Text(
-                              l10n.fileSelectRecentFiles,
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                          ),
-                        );
-                      }
-                      final recent = recents[index - 1];
-                      final remote = RemoteStorage.handles(recent.database);
-                      final demo = ref
-                          .read(demoDatabaseRepositoryProvider)
-                          .isDemo(recent.database);
-                      return ListTile(
-                        leading: Icon(
-                          remote
-                              ? Icons.cloud_outlined
-                              : Icons.description_outlined,
+                  ),
+                )
+              : ListView.builder(
+                  padding: EdgeInsets.only(bottom: bottomClearance),
+                  itemCount: recents.length + 1,
+                  itemBuilder: (context, index) {
+                    if (index == 0) {
+                      return Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.m,
+                          AppSpacing.m,
+                          AppSpacing.m,
+                          AppSpacing.s,
                         ),
-                        title: Text(recent.database.name),
-                        subtitle: demo
-                            ? Text(l10n.demoDatabaseSubtitle)
-                            : remote
-                            ? Text(
-                                Uri.tryParse(recent.database.uri)?.host ?? '',
-                              )
-                            : null,
-                        trailing: widget.additional
-                            ? null
-                            : IconButton(
-                                tooltip: l10n.fileSelectRemove,
-                                icon: const Icon(Icons.close),
-                                onPressed: () async {
-                                  if (demo) {
-                                    final confirmed =
-                                        await showDemoDatabaseRemovalDialog(
-                                          context,
-                                        );
-                                    if (!confirmed || !context.mounted) return;
-                                  }
-                                  try {
-                                    await ref
-                                        .read(recentFilesProvider.notifier)
-                                        .forget(recent);
-                                  } on Exception {
-                                    if (context.mounted) {
-                                      ScaffoldMessenger.of(context)
-                                          .showAppSnackBar(
-                                            SnackBar(
-                                              content: Text(l10n.errorGeneric),
-                                            ),
-                                          );
-                                    }
-                                  }
-                                },
-                              ),
-                        onTap: () => context.push(
-                          widget.additional
-                              ? AppRoutes.additionalUnlock
-                              : AppRoutes.unlock,
-                          extra: UnlockArgs(
-                            additional: widget.additional,
-                            lockGeneration: ref
-                                .read(databaseSessionProvider.notifier)
-                                .lockGeneration,
-                            database: PickedFile(ref: recent.database),
-                            keyFile: switch (recent.keyFile) {
-                              final key? => PickedFile(ref: key),
-                              null => null,
-                            },
+                        child: Semantics(
+                          header: true,
+                          child: Text(
+                            l10n.fileSelectRecentFiles,
+                            style: Theme.of(context).textTheme.titleSmall,
                           ),
                         ),
                       );
-                    },
+                    }
+                    final recent = recents[index - 1];
+                    final remote = RemoteStorage.handles(recent.database);
+                    final demo = ref
+                        .read(demoDatabaseRepositoryProvider)
+                        .isDemo(recent.database);
+                    return ListTile(
+                      leading: Icon(
+                        remote
+                            ? Icons.cloud_outlined
+                            : Icons.description_outlined,
+                      ),
+                      title: Text(recent.database.name),
+                      subtitle: demo
+                          ? Text(l10n.demoDatabaseSubtitle)
+                          : remote
+                          ? Text(Uri.tryParse(recent.database.uri)?.host ?? '')
+                          : null,
+                      trailing: widget.additional
+                          ? null
+                          : IconButton(
+                              tooltip: l10n.fileSelectRemove,
+                              icon: const Icon(Icons.close),
+                              onPressed: () async {
+                                if (demo) {
+                                  final confirmed =
+                                      await showDemoDatabaseRemovalDialog(
+                                        context,
+                                      );
+                                  if (!confirmed || !context.mounted) return;
+                                }
+                                try {
+                                  await ref
+                                      .read(recentFilesProvider.notifier)
+                                      .forget(recent);
+                                } on Exception {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context)
+                                        .showAppSnackBar(
+                                          SnackBar(
+                                            content: Text(l10n.errorGeneric),
+                                          ),
+                                        );
+                                  }
+                                }
+                              },
+                            ),
+                      onTap: () => context.push(
+                        widget.additional
+                            ? AppRoutes.additionalUnlock
+                            : AppRoutes.unlock,
+                        extra: UnlockArgs(
+                          additional: widget.additional,
+                          lockGeneration: ref
+                              .read(databaseSessionProvider.notifier)
+                              .lockGeneration,
+                          database: PickedFile(ref: recent.database),
+                          keyFile: switch (recent.keyFile) {
+                            final key? => PickedFile(ref: key),
+                            null => null,
+                          },
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        );
+
+        return PopScope(
+          canPop: !_menuOpen,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) {
+              _closeMenu();
+            }
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text(l10n.fileSelectTitle),
+              actions: [
+                if (!widget.additional)
+                  IconButton(
+                    tooltip: l10n.settingsTitle,
+                    icon: const Icon(Icons.settings_outlined),
+                    onPressed: () => context.push(AppRoutes.appSettings),
                   ),
+              ],
+            ),
+            floatingActionButton: null,
+            body: Stack(
+              children: [
+                Positioned.fill(child: content),
+                if (_menuOpen)
+                  Positioned.fill(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: _closeMenu,
+                      child: ColoredBox(
+                        color: theme.colorScheme.scrim.withValues(alpha: 0.32),
+                      ),
+                    ),
+                  ),
+                PositionedDirectional(
+                  end: AppSpacing.m,
+                  bottom: media.padding.bottom + AppSpacing.m,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      if (_menuOpen) ...[
+                        for (final item in [
+                          if (!widget.additional)
+                            (
+                              l10n.fileSelectNewDatabase,
+                              Icons.note_add_outlined,
+                              () => context.push(AppRoutes.createDatabase),
+                            ),
+                          (
+                            l10n.fileSelectOpenFile,
+                            Icons.folder_open,
+                            _openFile,
+                          ),
+                          (
+                            l10n.remoteOpenTitle,
+                            Icons.cloud_outlined,
+                            () => context.push(
+                              widget.additional
+                                  ? AppRoutes.additionalRemote
+                                  : AppRoutes.remoteOpen,
+                            ),
+                          ),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(
+                              bottom: AppSpacing.s,
+                            ),
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth:
+                                    media.size.width -
+                                    media.padding.horizontal -
+                                    AppSpacing.m * 2,
+                              ),
+                              child: SizedBox(
+                                height: math.max(56, buttonHeights[item.$1]!),
+                                child: FloatingActionButton.extended(
+                                  heroTag: 'file-select-menu-${item.$1}',
+                                  onPressed: () {
+                                    _closeMenu();
+                                    item.$3();
+                                  },
+                                  icon: Icon(item.$2),
+                                  label: Text(item.$1),
+                                  shape: const StadiumBorder(),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                      FloatingActionButton(
+                        tooltip: _menuOpen
+                            ? l10n.close
+                            : l10n.fileSelectOpenMenu,
+                        heroTag: 'file-select-toggle-${widget.additional}',
+                        onPressed: () => setState(() => _menuOpen = !_menuOpen),
+                        backgroundColor: _menuOpen
+                            ? theme.colorScheme.surface
+                            : null,
+                        foregroundColor: _menuOpen
+                            ? theme.colorScheme.primary
+                            : null,
+                        child: AnimatedRotation(
+                          turns: _menuOpen ? 0.125 : 0,
+                          duration: const Duration(milliseconds: 220),
+                          child: Icon(
+                            _menuOpen ? Icons.close : Icons.folder_outlined,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },

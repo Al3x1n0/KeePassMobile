@@ -79,6 +79,11 @@ void main() {
     WidgetTester tester, {
     required bool remember,
   }) async {
+    final toggle = find.byTooltip(l10n.fileSelectOpenMenu);
+    await tester.tap(
+      toggle.evaluate().isNotEmpty ? toggle : find.byTooltip(l10n.close),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(
       find.widgetWithText(FloatingActionButton, l10n.remoteOpenTitle),
     );
@@ -192,6 +197,8 @@ void main() {
     tester,
   ) async {
     await start(tester);
+    await tester.tap(find.byTooltip(l10n.fileSelectOpenMenu));
+    await tester.pumpAndSettle();
     await tester.tap(
       find.widgetWithText(FloatingActionButton, l10n.remoteOpenTitle),
     );
@@ -216,6 +223,8 @@ void main() {
 
   testWidgets('indirizzo http: rifiutato senza connettersi', (tester) async {
     await start(tester);
+    await tester.tap(find.byTooltip(l10n.fileSelectOpenMenu));
+    await tester.pumpAndSettle();
     await tester.tap(
       find.widgetWithText(FloatingActionButton, l10n.remoteOpenTitle),
     );
@@ -238,6 +247,8 @@ void main() {
     'SFTP: conferma impronta, apre e blocca il database, blocca chiave cambiata',
     (tester) async {
       await start(tester);
+      await tester.tap(find.byTooltip(l10n.fileSelectOpenMenu));
+      await tester.pumpAndSettle();
       await tester.tap(
         find.widgetWithText(FloatingActionButton, l10n.remoteOpenTitle),
       );

@@ -62,6 +62,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get fileSelectTitle => 'Apri database';
 
   @override
+  String get fileSelectOpenMenu => 'Apri azioni database';
+
+  @override
   String get fileSelectOpenFile => 'Apri file';
 
   @override

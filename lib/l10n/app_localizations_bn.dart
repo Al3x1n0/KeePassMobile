@@ -61,6 +61,9 @@ class AppLocalizationsBn extends AppLocalizations {
   String get fileSelectTitle => 'ডেটাবেস খুলুন';
 
   @override
+  String get fileSelectOpenMenu => 'Database actions';
+
+  @override
   String get fileSelectOpenFile => 'ফাইল খুলুন';
 
   @override
