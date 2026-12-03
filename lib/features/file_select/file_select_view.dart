@@ -1,17 +1,17 @@
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
 import '../../app/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../shared/database/database_errors.dart';
-import '../../shared/storage/file_storage.dart';
 import '../../shared/database/database_session.dart';
-import '../../shared/storage/remote_storage.dart';
 import '../../shared/settings/app_settings.dart';
+import '../../shared/storage/file_storage.dart';
+import '../../shared/storage/remote_storage.dart';
 import '../../shared/ui/app_snack_bar.dart';
 import '../../shared/ui/demo_database_dialog.dart';
 import '../unlock/relock.dart';
@@ -469,7 +469,12 @@ class _FileSelectViewState extends ConsumerState<FileSelectView>
                                                     Directionality.of(context),
                                                 child: ScaleTransition(
                                                   alignment:
-                                                      Alignment.centerRight,
+                                                      Directionality.of(
+                                                            context,
+                                                          ) ==
+                                                          TextDirection.rtl
+                                                      ? Alignment.centerLeft
+                                                      : Alignment.centerRight,
                                                   scale: animation,
                                                   child: child,
                                                 ),
