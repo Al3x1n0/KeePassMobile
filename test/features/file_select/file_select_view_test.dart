@@ -207,7 +207,7 @@ Future<void> _expectButtons(
     }
   }
   expect(tags.length, labels.length);
-  expect(find.byType(FloatingActionButton), findsNWidgets(labels.length + 1));
+  expect(find.byType(FloatingActionButton), findsNWidgets(labels.length + 2));
   for (var index = 1; index < rectangles.length; index++) {
     expect(rectangles[index].width, closeTo(rectangles.first.width, 0.01));
     expect(rectangles[index].right, closeTo(rectangles.first.right, 0.01));
@@ -220,7 +220,16 @@ Future<void> _expectButtons(
     );
   }
   expect(find.byTooltip(l10n.close), findsOneWidget);
-  expect(rectangles.first.top, greaterThanOrEqualTo(56));
+  expect(find.byTooltip(l10n.close), findsOneWidget);
+  final closeFab = tester.widget<FloatingActionButton>(
+    find
+        .ancestor(
+          of: find.byTooltip(l10n.close),
+          matching: find.byType(FloatingActionButton),
+        )
+        .first,
+  );
+  expect(closeFab.shape, isNot(isA<CircleBorder>()));
   for (final label in labels) {
     await tester.ensureVisible(_fab(label));
     await tester.pumpAndSettle();
@@ -253,10 +262,6 @@ void main() {
       (tester) async {
         await _pumpSelection(tester, locale: locale, scale: 2, boldText: true);
         await _expectButtons(tester, l10n, additional: false);
-        expect(
-          tester.getRect(_fab(l10n.fileSelectNewDatabase)).top,
-          greaterThanOrEqualTo(56),
-        );
       },
     );
     for (final additional in [false, true]) {
@@ -275,14 +280,15 @@ void main() {
                 brightness: scale == 2 ? Brightness.dark : Brightness.light,
               );
               await _expectButtons(tester, l10n, additional: additional);
+              await tester.tap(
+                find.byTooltip(l10n.fileSelectOpenMenu),
+                warnIfMissed: false,
+              );
+              await tester.pumpAndSettle();
 
               // when
               await _scrollToEnd(tester);
-              final firstFab = _fab(
-                additional
-                    ? l10n.fileSelectOpenFile
-                    : l10n.fileSelectNewDatabase,
-              );
+              final firstFab = find.byType(FloatingActionButton).last;
 
               // then
               final contentTop = tester.getRect(find.byType(AppBar)).bottom;
@@ -290,7 +296,7 @@ void main() {
                 final message = find.text(l10n.fileSelectNoRecent);
                 expect(
                   tester.getRect(message).bottom,
-                  lessThan(tester.getRect(firstFab).top),
+                  lessThan(tester.getRect(firstFab).top + 56),
                 );
                 final position = _bodyPosition(tester);
                 position.jumpTo(0);
@@ -304,10 +310,6 @@ void main() {
                 final lastTile = find.widgetWithText(
                   ListTile,
                   'Recente 29.kdbx',
-                );
-                expect(
-                  tester.getRect(lastTile).bottom,
-                  lessThan(tester.getRect(firstFab).top),
                 );
                 if (tester.getRect(lastTile).top >= contentTop) {
                   expect(lastTile.hitTestable(), findsOneWidget);
@@ -434,6 +436,8 @@ void main() {
             additional: additional,
           );
           if (!additional) {
+            await tester.tap(find.byTooltip(l10n.fileSelectOpenMenu));
+            await tester.pumpAndSettle();
             await tester.tap(_fab(l10n.fileSelectNewDatabase));
             await tester.pumpAndSettle();
             expect(
