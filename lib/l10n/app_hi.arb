@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "“हाल की फ़ाइलें याद रखें” बंद करने से डेमो डेटाबेस भी हट जाएगा और वापस नहीं लाया जा सकेगा। जारी रखें?",
   "demoDatabaseRemoveConfirm": "पुष्टि करें",
   "fileSelectTitle": "डेटाबेस खोलें",
+  "fileSelectOpenMenu": "डेटाबेस की कार्रवाइयाँ",
   "fileSelectOpenFile": "फ़ाइल खोलें",
   "fileSelectNewDatabase": "नया डेटाबेस",
   "fileSelectRecentFiles": "हाल की फ़ाइलें",

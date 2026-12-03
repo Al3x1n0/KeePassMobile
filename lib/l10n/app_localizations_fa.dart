@@ -61,7 +61,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get fileSelectTitle => 'باز کردن پایگاه داده';
 
   @override
-  String get fileSelectOpenMenu => 'Database actions';
+  String get fileSelectOpenMenu => 'عملیات پایگاه داده';
 
   @override
   String get fileSelectOpenFile => 'باز کردن فایل';

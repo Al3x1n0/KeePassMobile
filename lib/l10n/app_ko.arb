@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "‘최근 파일 기억’을 끄면 예제 데이터베이스도 삭제되며 복원할 수 없습니다. 계속할까요?",
   "demoDatabaseRemoveConfirm": "확인",
   "fileSelectTitle": "데이터베이스 열기",
+  "fileSelectOpenMenu": "데이터베이스 작업",
   "fileSelectOpenFile": "파일 열기",
   "fileSelectNewDatabase": "새 DB",
   "fileSelectRecentFiles": "최근 파일",

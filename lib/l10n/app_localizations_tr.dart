@@ -61,7 +61,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get fileSelectTitle => 'Veritabanı aç';
 
   @override
-  String get fileSelectOpenMenu => 'Database actions';
+  String get fileSelectOpenMenu => 'Veritabanı işlemleri';
 
   @override
   String get fileSelectOpenFile => 'Dosya aç';

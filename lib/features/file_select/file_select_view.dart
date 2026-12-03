@@ -42,17 +42,42 @@ class _InitialDatabaseOpen {
   bool consumed = false;
 }
 
-class _FileSelectViewState extends ConsumerState<FileSelectView> {
+class _FileSelectViewState extends ConsumerState<FileSelectView>
+    with SingleTickerProviderStateMixin {
   bool _menuOpen = false;
-
-  void _closeMenu() {
-    if (_menuOpen) setState(() => _menuOpen = false);
-  }
+  late final AnimationController _menuController;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _reopenAfterLock());
+    _menuController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 320),
+      reverseDuration: const Duration(milliseconds: 180),
+    );
+  }
+
+  @override
+  void dispose() {
+    _menuController.dispose();
+    super.dispose();
+  }
+
+  void _closeMenu() {
+    if (_menuOpen) {
+      setState(() => _menuOpen = false);
+      _menuController.reverse();
+    }
+  }
+
+  void _toggleMenu() {
+    setState(() => _menuOpen = !_menuOpen);
+    if (_menuOpen) {
+      _menuController.forward();
+    } else {
+      _menuController.reverse();
+    }
   }
 
   void _reopenAfterLock() {
@@ -138,12 +163,6 @@ class _FileSelectViewState extends ConsumerState<FileSelectView> {
           );
         }
         painter.dispose();
-        final menuHeight =
-            buttonHeights.values.fold<double>(
-              0,
-              (sum, height) => sum + height,
-            ) +
-            labels.length * AppSpacing.s;
         final bottomClearance = 56.0 + media.padding.bottom;
         final menuMaxHeight = math.max(
           AppFileSelectLayout.fabMinHeight,
@@ -151,8 +170,28 @@ class _FileSelectViewState extends ConsumerState<FileSelectView> {
               media.padding.vertical -
               media.viewInsets.bottom -
               kToolbarHeight -
-              AppSpacing.m * 2,
+              AppSpacing.m * 2 -
+              56.0 -
+              AppSpacing.s,
         );
+        final menuActions = [
+          if (!widget.additional)
+            (
+              l10n.fileSelectNewDatabase,
+              Icons.note_add_outlined,
+              () => context.push(AppRoutes.createDatabase),
+            ),
+          (l10n.fileSelectOpenFile, Icons.folder_open, _openFile),
+          (
+            l10n.remoteOpenTitle,
+            Icons.cloud_outlined,
+            () => context.push(
+              widget.additional
+                  ? AppRoutes.additionalRemote
+                  : AppRoutes.remoteOpen,
+            ),
+          ),
+        ];
 
         final content = SafeArea(
           bottom: false,
@@ -287,9 +326,11 @@ class _FileSelectViewState extends ConsumerState<FileSelectView> {
               ],
             ),
             floatingActionButton: FloatingActionButton(
-              tooltip: l10n.fileSelectOpenMenu,
               heroTag: 'file-select-toggle-${widget.additional}',
-              onPressed: () => setState(() => _menuOpen = !_menuOpen),
+              onPressed: _toggleMenu,
+              tooltip: _menuOpen ? l10n.close : l10n.fileSelectOpenMenu,
+              backgroundColor: _menuOpen ? theme.colorScheme.surface : null,
+              foregroundColor: _menuOpen ? theme.colorScheme.primary : null,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 180),
                 transitionBuilder: (child, animation) => FadeTransition(
@@ -314,8 +355,8 @@ class _FileSelectViewState extends ConsumerState<FileSelectView> {
                       behavior: HitTestBehavior.opaque,
                       onTap: _closeMenu,
                       child: AnimatedOpacity(
-                        opacity: _menuOpen ? 1 : 0,
-                        duration: const Duration(milliseconds: 220),
+                        opacity: _menuController.value,
+                        duration: Duration.zero,
                         child: ColoredBox(
                           color: theme.colorScheme.scrim.withValues(
                             alpha: 0.32,
@@ -326,125 +367,99 @@ class _FileSelectViewState extends ConsumerState<FileSelectView> {
                   ),
                 ),
                 PositionedDirectional(
-                  end: AppSpacing.m + media.padding.right,
-                  bottom: media.padding.bottom + AppSpacing.m,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      AnimatedSize(
-                        duration: const Duration(milliseconds: 240),
-                        curve: Curves.easeOutCubic,
-                        alignment: Alignment.bottomRight,
-                        child: SizedBox(
-                          height: _menuOpen
-                              ? math.min(menuMaxHeight, menuHeight)
-                              : 0,
-                          child: SingleChildScrollView(
-                            reverse: true,
-                            primary: false,
-                            child: AnimatedOpacity(
-                              duration: const Duration(milliseconds: 160),
-                              opacity: _menuOpen ? 1 : 0,
-                              child: IgnorePointer(
-                                ignoring: !_menuOpen,
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    for (final item in [
-                                      if (!widget.additional)
-                                        (
-                                          l10n.fileSelectNewDatabase,
-                                          Icons.note_add_outlined,
-                                          () => context.push(
-                                            AppRoutes.createDatabase,
-                                          ),
-                                        ),
-                                      (
-                                        l10n.fileSelectOpenFile,
-                                        Icons.folder_open,
-                                        _openFile,
-                                      ),
-                                      (
-                                        l10n.remoteOpenTitle,
-                                        Icons.cloud_outlined,
-                                        () => context.push(
-                                          widget.additional
-                                              ? AppRoutes.additionalRemote
-                                              : AppRoutes.remoteOpen,
-                                        ),
-                                      ),
-                                    ])
-                                      Padding(
-                                        padding: const EdgeInsets.only(
-                                          bottom: AppSpacing.s,
-                                        ),
-                                        child: ConstrainedBox(
-                                          constraints: BoxConstraints(
-                                            maxWidth:
-                                                media.size.width -
-                                                media.padding.horizontal -
-                                                AppSpacing.m * 2,
-                                          ),
-                                          child: SizedBox(
-                                            height: math.max(
-                                              56,
-                                              buttonHeights[item.$1]!,
-                                            ),
-                                            child: FloatingActionButton.extended(
-                                              heroTag:
-                                                  'file-select-menu-${item.$1}-${widget.additional}',
-                                              onPressed: () {
-                                                _closeMenu();
-                                                item.$3();
-                                              },
-                                              icon: Icon(item.$2),
-                                              label: SizedBox(
-                                                width: labelWidth,
-                                                child: Text(
-                                                  item.$1,
-                                                  softWrap: true,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
+                  end:
+                      AppSpacing.m +
+                      (Directionality.of(context) == TextDirection.rtl
+                          ? media.padding.left
+                          : media.padding.right),
+                  bottom:
+                      media.padding.bottom + AppSpacing.m + 56.0 + AppSpacing.s,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxHeight: menuMaxHeight),
+                    child: SingleChildScrollView(
+                      reverse: true,
+                      primary: false,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          for (
+                            var index = 0;
+                            index < menuActions.length;
+                            index++
+                          )
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppSpacing.s,
+                              ),
+                              child: ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth:
+                                      media.size.width -
+                                      media.padding.horizontal -
+                                      AppSpacing.m * 2,
+                                ),
+                                child: SizedBox(
+                                  height: math.max(
+                                    56,
+                                    buttonHeights[menuActions[index].$1]!,
+                                  ),
+                                  child: AnimatedBuilder(
+                                    animation: _menuController,
+                                    child: FloatingActionButton.extended(
+                                      heroTag:
+                                          'file-select-menu-${menuActions[index].$1}-${widget.additional}',
+                                      onPressed: () {
+                                        _closeMenu();
+                                        menuActions[index].$3();
+                                      },
+                                      icon: Icon(menuActions[index].$2),
+                                      label: SizedBox(
+                                        width: labelWidth,
+                                        child: Text(
+                                          menuActions[index].$1,
+                                          softWrap: true,
                                         ),
                                       ),
-                                  ],
+                                    ),
+                                    builder: (context, child) {
+                                      final delay =
+                                          ((menuActions.length - index - 1) /
+                                              menuActions.length) *
+                                          .2;
+                                      final t =
+                                          ((_menuController.value - delay) /
+                                                  (1 - delay))
+                                              .clamp(0.0, 1.0);
+                                      final animation = CurvedAnimation(
+                                        parent: AlwaysStoppedAnimation(t),
+                                        curve: Curves.easeOutBack,
+                                      );
+                                      return FadeTransition(
+                                        opacity: animation,
+                                        child: SlideTransition(
+                                          position: Tween<Offset>(
+                                            begin: const Offset(0.14, 0),
+                                            end: Offset.zero,
+                                          ).animate(animation),
+                                          textDirection: Directionality.of(
+                                            context,
+                                          ),
+                                          child: ScaleTransition(
+                                            alignment: Alignment.centerRight,
+                                            scale: animation,
+                                            child: child,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ),
+                        ],
                       ),
-                      if (_menuOpen)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: AppSpacing.s),
-                          child: FloatingActionButton(
-                            tooltip: l10n.close,
-                            heroTag: 'file-select-close-${widget.additional}',
-                            onPressed: _closeMenu,
-                            backgroundColor: theme.colorScheme.surface,
-                            foregroundColor: theme.colorScheme.primary,
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 180),
-                              transitionBuilder: (child, animation) =>
-                                  FadeTransition(
-                                    opacity: animation,
-                                    child: ScaleTransition(
-                                      scale: animation,
-                                      child: child,
-                                    ),
-                                  ),
-                              child: const Icon(
-                                Icons.close,
-                                key: ValueKey('close'),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
+                    ),
                   ),
                 ),
               ],

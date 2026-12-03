@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "“अलीकडील फाइल लक्षात ठेवा” बंद केल्यास नमुना डेटाबेसही काढला जाईल आणि तो पुन्हा मिळवता येणार नाही. पुढे जायचे आहे का?",
   "demoDatabaseRemoveConfirm": "पुष्टी करा",
   "fileSelectTitle": "डेटाबेस उघडा",
+  "fileSelectOpenMenu": "डेटाबेस क्रिया",
   "fileSelectOpenFile": "फाइल उघडा",
   "fileSelectNewDatabase": "नवा डेटाबेस",
   "fileSelectRecentFiles": "अलीकडील फाइल",

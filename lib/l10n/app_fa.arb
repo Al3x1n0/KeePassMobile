@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "با خاموش کردن «به خاطر سپردن فایل‌های اخیر»، پایگاه دادهٔ نمونه هم حذف می‌شود و قابل بازیابی نیست. ادامه می‌دهید؟",
   "demoDatabaseRemoveConfirm": "تأیید",
   "fileSelectTitle": "باز کردن پایگاه داده",
+  "fileSelectOpenMenu": "عملیات پایگاه داده",
   "fileSelectOpenFile": "باز کردن فایل",
   "fileSelectNewDatabase": "پایگاه جدید",
   "fileSelectRecentFiles": "فایل‌های اخیر",

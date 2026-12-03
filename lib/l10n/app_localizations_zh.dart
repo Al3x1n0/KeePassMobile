@@ -59,7 +59,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fileSelectTitle => '打开数据库';
 
   @override
-  String get fileSelectOpenMenu => 'Database actions';
+  String get fileSelectOpenMenu => '数据库操作';
 
   @override
   String get fileSelectOpenFile => '打开文件';
@@ -1767,6 +1767,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get fileSelectTitle => '開啟資料庫';
+
+  @override
+  String get fileSelectOpenMenu => '資料庫操作';
 
   @override
   String get fileSelectOpenFile => '開啟檔案';

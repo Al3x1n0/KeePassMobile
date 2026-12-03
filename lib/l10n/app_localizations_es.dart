@@ -63,7 +63,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get fileSelectTitle => 'Abrir base de datos';
 
   @override
-  String get fileSelectOpenMenu => 'Database actions';
+  String get fileSelectOpenMenu => 'Acciones de la base de datos';
 
   @override
   String get fileSelectOpenFile => 'Abrir archivo';

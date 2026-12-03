@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "Menonaktifkan “Ingat berkas terbaru” juga akan menghapus basis data contoh secara permanen. Lanjutkan?",
   "demoDatabaseRemoveConfirm": "Konfirmasi",
   "fileSelectTitle": "Buka basis data",
+  "fileSelectOpenMenu": "Tindakan basis data",
   "fileSelectOpenFile": "Buka berkas",
   "fileSelectNewDatabase": "Basis data baru",
   "fileSelectRecentFiles": "Berkas terbaru",

@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "“Son dosyaları hatırla” seçeneğini kapatırsanız örnek veritabanı da kaldırılır ve geri yüklenemez. Devam edilsin mi?",
   "demoDatabaseRemoveConfirm": "Onayla",
   "fileSelectTitle": "Veritabanı aç",
+  "fileSelectOpenMenu": "Veritabanı işlemleri",
   "fileSelectOpenFile": "Dosya aç",
   "fileSelectNewDatabase": "Yeni veritabanı",
   "fileSelectRecentFiles": "Son dosyalar",

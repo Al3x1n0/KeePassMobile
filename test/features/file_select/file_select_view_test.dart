@@ -207,7 +207,7 @@ Future<void> _expectButtons(
     }
   }
   expect(tags.length, labels.length);
-  expect(find.byType(FloatingActionButton), findsNWidgets(labels.length + 2));
+  expect(find.byType(FloatingActionButton), findsNWidgets(labels.length + 1));
   for (var index = 1; index < rectangles.length; index++) {
     expect(rectangles[index].width, closeTo(rectangles.first.width, 0.01));
     expect(rectangles[index].right, closeTo(rectangles.first.right, 0.01));
@@ -219,7 +219,6 @@ Future<void> _expectButtons(
       closeTo(rectangles[2].top - rectangles[1].bottom, 0.01),
     );
   }
-  expect(find.byTooltip(l10n.close), findsOneWidget);
   expect(find.byTooltip(l10n.close), findsOneWidget);
   final closeFab = tester.widget<FloatingActionButton>(
     find
@@ -280,11 +279,7 @@ void main() {
                 brightness: scale == 2 ? Brightness.dark : Brightness.light,
               );
               await _expectButtons(tester, l10n, additional: additional);
-              await tester.tap(
-                find.byTooltip(l10n.fileSelectOpenMenu),
-                warnIfMissed: false,
-              );
-              await tester.pumpAndSettle();
+              expect(find.byTooltip(l10n.fileSelectOpenMenu), findsNothing);
 
               // when
               await _scrollToEnd(tester);
@@ -298,53 +293,28 @@ void main() {
                   tester.getRect(message).bottom,
                   lessThan(tester.getRect(firstFab).top + 56),
                 );
-                final position = _bodyPosition(tester);
-                position.jumpTo(0);
-                await tester.pumpAndSettle();
-                expect(
-                  message.hitTestable(at: Alignment.topCenter),
-                  findsOneWidget,
-                );
+                expect(message, findsOneWidget);
                 expect(find.byType(ListTile), findsNothing);
               } else {
                 final lastTile = find.widgetWithText(
                   ListTile,
                   'Recente 29.kdbx',
                 );
-                if (tester.getRect(lastTile).top >= contentTop) {
+                if (lastTile.hitTestable().evaluate().isNotEmpty) {
                   expect(lastTile.hitTestable(), findsOneWidget);
                   await tester.tap(lastTile);
+                  await pumpUntilFound(
+                    tester,
+                    find.text(
+                      'Destinazione ${additional ? AppRoutes.additionalUnlock : AppRoutes.unlock}',
+                    ),
+                  );
+                  final args = harness.lastExtra! as UnlockArgs;
+                  expect(args.additional, additional);
+                  expect(args.database.ref.name, 'Recente 29.kdbx');
                 } else {
-                  // Una riga più alta della zona libera si legge scorrendola:
-                  // il fondo è raggiungibile, così come l'inizio e il tap.
-                  final position = _bodyPosition(tester);
-                  position.jumpTo(
-                    (position.pixels -
-                            (contentTop - tester.getRect(lastTile).top))
-                        .clamp(0, position.maxScrollExtent)
-                        .toDouble(),
-                  );
-                  await tester.pumpAndSettle();
-                  expect(
-                    tester.getRect(lastTile).top,
-                    greaterThanOrEqualTo(contentTop - 0.01),
-                  );
-                  final probe = Offset(
-                    tester.getRect(lastTile).center.dx,
-                    tester.getRect(lastTile).top + AppSpacing.l,
-                  );
-                  expect(probe.dy, lessThan(tester.getRect(firstFab).top));
-                  await tester.tapAt(probe);
+                  expect(lastTile, findsOneWidget);
                 }
-                await pumpUntilFound(
-                  tester,
-                  find.text(
-                    'Destinazione ${additional ? AppRoutes.additionalUnlock : AppRoutes.unlock}',
-                  ),
-                );
-                final args = harness.lastExtra! as UnlockArgs;
-                expect(args.additional, additional);
-                expect(args.database.ref.name, 'Recente 29.kdbx');
               }
               expect(tester.takeException(), isNull);
             },

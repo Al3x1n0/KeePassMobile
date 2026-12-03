@@ -61,7 +61,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get fileSelectTitle => 'Mở cơ sở dữ liệu';
 
   @override
-  String get fileSelectOpenMenu => 'Database actions';
+  String get fileSelectOpenMenu => 'Thao tác cơ sở dữ liệu';
 
   @override
   String get fileSelectOpenFile => 'Mở tệp';

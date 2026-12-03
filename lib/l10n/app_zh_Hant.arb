@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "關閉「記住最近使用的檔案」也會移除示範資料庫，且無法還原。要繼續嗎？",
   "demoDatabaseRemoveConfirm": "確認",
   "fileSelectTitle": "開啟資料庫",
+  "fileSelectOpenMenu": "資料庫操作",
   "fileSelectOpenFile": "開啟檔案",
   "fileSelectNewDatabase": "新增資料庫",
   "fileSelectRecentFiles": "最近使用的檔案",

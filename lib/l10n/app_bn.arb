@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "“সাম্প্রতিক ফাইল মনে রাখুন” বন্ধ করলে নমুনা ডেটাবেসও সরে যাবে এবং আর ফেরানো যাবে না। এগিয়ে যাবেন?",
   "demoDatabaseRemoveConfirm": "নিশ্চিত করুন",
   "fileSelectTitle": "ডেটাবেস খুলুন",
+  "fileSelectOpenMenu": "ডেটাবেসের কাজ",
   "fileSelectOpenFile": "ফাইল খুলুন",
   "fileSelectNewDatabase": "নতুন ডেটাবেস",
   "fileSelectRecentFiles": "সাম্প্রতিক ফাইল",

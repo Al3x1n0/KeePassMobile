@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "Tắt “Ghi nhớ tệp gần đây” cũng sẽ xóa cơ sở dữ liệu mẫu và không thể khôi phục. Tiếp tục?",
   "demoDatabaseRemoveConfirm": "Xác nhận",
   "fileSelectTitle": "Mở cơ sở dữ liệu",
+  "fileSelectOpenMenu": "Thao tác cơ sở dữ liệu",
   "fileSelectOpenFile": "Mở tệp",
   "fileSelectNewDatabase": "Tạo CSDL",
   "fileSelectRecentFiles": "Tệp gần đây",

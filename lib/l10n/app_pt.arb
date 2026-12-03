@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "Desativar “Lembrar arquivos recentes” também removerá o banco de dados de exemplo, sem possibilidade de restauração. Continuar?",
   "demoDatabaseRemoveConfirm": "Confirmar",
   "fileSelectTitle": "Abrir banco de dados",
+  "fileSelectOpenMenu": "Ações do banco de dados",
   "fileSelectOpenFile": "Abrir arquivo",
   "fileSelectNewDatabase": "Novo banco",
   "fileSelectRecentFiles": "Arquivos recentes",

@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "Wenn du „Zuletzt verwendete Dateien merken“ ausschaltest, wird auch die Beispieldatenbank unwiderruflich entfernt. Fortfahren?",
   "demoDatabaseRemoveConfirm": "Bestätigen",
   "fileSelectTitle": "Datenbank öffnen",
+  "fileSelectOpenMenu": "Datenbankaktionen",
   "fileSelectOpenFile": "Datei öffnen",
   "fileSelectNewDatabase": "Neue DB",
   "fileSelectRecentFiles": "Zuletzt verwendete Dateien",

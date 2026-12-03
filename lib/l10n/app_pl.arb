@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "Wyłączenie opcji „Zapamiętuj ostatnie pliki” spowoduje też nieodwracalne usunięcie bazy przykładowej. Kontynuować?",
   "demoDatabaseRemoveConfirm": "Potwierdź",
   "fileSelectTitle": "Otwórz bazę danych",
+  "fileSelectOpenMenu": "Działania bazy danych",
   "fileSelectOpenFile": "Otwórz plik",
   "fileSelectNewDatabase": "Nowa baza",
   "fileSelectRecentFiles": "Ostatnie pliki",

@@ -62,7 +62,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get fileSelectTitle => 'فتح قاعدة بيانات';
 
   @override
-  String get fileSelectOpenMenu => 'Database actions';
+  String get fileSelectOpenMenu => 'إجراءات قاعدة البيانات';
 
   @override
   String get fileSelectOpenFile => 'فتح ملف';

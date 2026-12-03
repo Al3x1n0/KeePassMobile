@@ -63,7 +63,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get fileSelectTitle => 'Abrir banco de dados';
 
   @override
-  String get fileSelectOpenMenu => 'Database actions';
+  String get fileSelectOpenMenu => 'Ações do banco de dados';
 
   @override
   String get fileSelectOpenFile => 'Abrir arquivo';

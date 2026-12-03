@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "Если отключить параметр «Запоминать недавние файлы», демонстрационная база также будет безвозвратно удалена. Продолжить?",
   "demoDatabaseRemoveConfirm": "Подтвердить",
   "fileSelectTitle": "Открыть базу данных",
+  "fileSelectOpenMenu": "Действия с базой данных",
   "fileSelectOpenFile": "Открыть файл",
   "fileSelectNewDatabase": "Новая база",
   "fileSelectRecentFiles": "Недавние файлы",

@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "「最近使ったファイルを記憶」をオフにするとサンプルデータベースも削除され、復元できません。続けますか？",
   "demoDatabaseRemoveConfirm": "確認",
   "fileSelectTitle": "データベースを開く",
+  "fileSelectOpenMenu": "データベースの操作",
   "fileSelectOpenFile": "ファイルを開く",
   "fileSelectNewDatabase": "新規作成",
   "fileSelectRecentFiles": "最近使ったファイル",

@@ -62,7 +62,7 @@ class AppLocalizationsMr extends AppLocalizations {
   String get fileSelectTitle => 'डेटाबेस उघडा';
 
   @override
-  String get fileSelectOpenMenu => 'Database actions';
+  String get fileSelectOpenMenu => 'डेटाबेस क्रिया';
 
   @override
   String get fileSelectOpenFile => 'फाइल उघडा';

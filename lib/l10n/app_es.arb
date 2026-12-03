@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "Si desactivas «Recordar archivos recientes», también se eliminará la base de datos de ejemplo y no podrás restaurarla. ¿Continuar?",
   "demoDatabaseRemoveConfirm": "Confirmar",
   "fileSelectTitle": "Abrir base de datos",
+  "fileSelectOpenMenu": "Acciones de la base de datos",
   "fileSelectOpenFile": "Abrir archivo",
   "fileSelectNewDatabase": "Nueva base",
   "fileSelectRecentFiles": "Archivos recientes",

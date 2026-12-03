@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "Désactiver « Mémoriser les fichiers récents » supprimera aussi la base de démonstration, sans possibilité de restauration. Continuer ?",
   "demoDatabaseRemoveConfirm": "Confirmer",
   "fileSelectTitle": "Ouvrir une base",
+  "fileSelectOpenMenu": "Actions de la base de données",
   "fileSelectOpenFile": "Ouvrir un fichier",
   "fileSelectNewDatabase": "Nouvelle base",
   "fileSelectRecentFiles": "Fichiers récents",

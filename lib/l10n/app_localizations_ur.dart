@@ -62,7 +62,7 @@ class AppLocalizationsUr extends AppLocalizations {
   String get fileSelectTitle => 'ڈیٹابیس کھولیں';
 
   @override
-  String get fileSelectOpenMenu => 'Database actions';
+  String get fileSelectOpenMenu => 'ڈیٹابیس کے اقدامات';
 
   @override
   String get fileSelectOpenFile => 'فائل کھولیں';

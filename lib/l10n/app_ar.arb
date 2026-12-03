@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "سيؤدي إيقاف «تذكّر الملفات الأخيرة» إلى إزالة قاعدة البيانات التجريبية أيضًا، ولن تتمكن من استعادتها. هل تريد المتابعة؟",
   "demoDatabaseRemoveConfirm": "تأكيد",
   "fileSelectTitle": "فتح قاعدة بيانات",
+  "fileSelectOpenMenu": "إجراءات قاعدة البيانات",
   "fileSelectOpenFile": "فتح ملف",
   "fileSelectNewDatabase": "قاعدة جديدة",
   "fileSelectRecentFiles": "الملفات الأخيرة",

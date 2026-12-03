@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "”حالیہ فائلیں یاد رکھیں“ بند کرنے سے نمونہ ڈیٹابیس بھی ہٹ جائے گا اور بحال نہیں ہو سکے گا۔ جاری رکھیں؟",
   "demoDatabaseRemoveConfirm": "تصدیق کریں",
   "fileSelectTitle": "ڈیٹابیس کھولیں",
+  "fileSelectOpenMenu": "ڈیٹابیس کے اقدامات",
   "fileSelectOpenFile": "فائل کھولیں",
   "fileSelectNewDatabase": "نیا ڈیٹابیس",
   "fileSelectRecentFiles": "حالیہ فائلیں",

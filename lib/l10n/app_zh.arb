@@ -16,6 +16,7 @@
   "demoDatabaseRemoveWithRecents": "关闭“记住最近使用的文件”也会移除演示数据库，且无法恢复。要继续吗？",
   "demoDatabaseRemoveConfirm": "确认",
   "fileSelectTitle": "打开数据库",
+  "fileSelectOpenMenu": "数据库操作",
   "fileSelectOpenFile": "打开文件",
   "fileSelectNewDatabase": "新建数据库",
   "fileSelectRecentFiles": "最近使用的文件",
