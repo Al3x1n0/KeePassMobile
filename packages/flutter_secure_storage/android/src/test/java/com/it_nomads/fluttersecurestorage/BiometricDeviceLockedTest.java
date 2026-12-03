@@ -10,12 +10,37 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import com.it_nomads.fluttersecurestorage.ciphers.StorageCipherFactory;
+
+import javax.crypto.BadPaddingException;
 
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 33)
 public class BiometricDeviceLockedTest {
+    static final class ResetCountingStorage extends FlutterSecureStorage {
+        int resetCalls;
+        int retryCalls;
+
+        ResetCountingStorage(Activity activity) { super(activity); }
+
+        @Override void deleteAllDataAndKeys(NamespacedConfigSource source,
+                                            SecurePreferencesCallback<Void> callback,
+                                            boolean allowReset) {
+            resetCalls++;
+            super.deleteAllDataAndKeys(source, callback, allowReset);
+        }
+
+        @Override void initializeStorageCipher(NamespacedConfigSource source,
+                                               SecurePreferencesCallback<Void> callback,
+                                               boolean allowReset) {
+            retryCalls++;
+            assertFalse("retry must disable another reset", allowReset);
+            callback.onError(new BadPaddingException("persistent mismatch"));
+        }
+    }
+
     static final class LockedStorage extends FlutterSecureStorage {
         LockedStorage(Activity activity) { super(activity); }
 
@@ -73,29 +98,45 @@ public class BiometricDeviceLockedTest {
         assertEquals("ciphertext", data.getString("prefix_secret", null));
     }
 
-    @Test public void initializeStorageCipherWithResetDisabledTerminatesOnMismatch() {
+    @Test public void handleKeyMismatchPerformsOnlyOneResetAndStopsAfterRetryFailure() throws Exception {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
-        FlutterSecureStorage storage = new FlutterSecureStorage(activity);
+        ResetCountingStorage storage = new ResetCountingStorage(activity);
         FlutterSecureStorageConfig config = new FlutterSecureStorageConfig(
                 java.util.Map.of(
                         FlutterSecureStorageConfig.PREF_OPTION_DELETE_ON_FAILURE, "true",
                         FlutterSecureStorageConfig.PREF_OPTION_MIGRATE_ON_ALGORITHM_CHANGE, "false"));
-        // Il ramo allowReset=false non è autorizzato ad avviare un reset:
-        // l'overload è raggiunto dal retry dopo l'unico wipe consentito.
-        java.lang.reflect.Field field;
-        try {
-            field = FlutterSecureStorage.class.getDeclaredField("config");
-            field.setAccessible(true);
-            field.set(storage, config);
-        } catch (Exception e) {
-            throw new AssertionError(e);
-        }
         NamespacedConfigSource source = new NamespacedConfigSource(activity, config.getEffectiveDataPrefsName());
-        final Exception[] failure = new Exception[1];
-        storage.initializeStorageCipher(source, new SecurePreferencesCallback<>() {
-            @Override public void onSuccess(Void value) { fail("Expected second mismatch to terminate"); }
-            @Override public void onError(Exception error) { failure[0] = error; }
-        }, false);
+        setField(storage, "config", config);
+        setField(storage, "storageCipherFactory", new StorageCipherFactory(
+                source,
+                config.getPrefOptionKeyCipherAlgorithm(),
+                config.getPrefOptionStorageCipherAlgorithm(),
+                config));
+
+        final int[] errors = {0};
+        final Exception[] failure = {null};
+        storage.handleKeyMismatch(source, new SecurePreferencesCallback<>() {
+            @Override public void onSuccess(Void value) { fail("Expected persistent mismatch to fail"); }
+            @Override public void onError(Exception error) { errors[0]++; failure[0] = error; }
+        }, new BadPaddingException("initial mismatch"), "synthetic mismatch", true);
+
+        assertEquals(1, storage.resetCalls);
+        assertEquals(1, storage.retryCalls);
+        assertEquals(1, errors[0]);
         assertNotNull(failure[0]);
+        assertTrue(failure[0].getMessage().contains("after one reset"));
+
+        storage.handleKeyMismatch(source, new SecurePreferencesCallback<>() {
+            @Override public void onSuccess(Void value) { fail("Reset-disabled mismatch must fail"); }
+            @Override public void onError(Exception error) { errors[0]++; }
+        }, new BadPaddingException("second mismatch"), "synthetic mismatch", false);
+        assertEquals("allowReset=false must not trigger another wipe", 1, storage.resetCalls);
+        assertEquals(2, errors[0]);
+    }
+
+    private static void setField(Object target, String name, Object value) throws Exception {
+        java.lang.reflect.Field field = FlutterSecureStorage.class.getDeclaredField(name);
+        field.setAccessible(true);
+        field.set(target, value);
     }
 }

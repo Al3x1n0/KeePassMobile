@@ -1080,8 +1080,8 @@ public class FlutterSecureStorage {
         handleKeyMismatch(configSource, callback, exception, errorType, true);
     }
 
-    private void handleKeyMismatch(NamespacedConfigSource configSource, SecurePreferencesCallback<Void> callback,
-                                   Exception exception, String errorType, boolean allowReset) {
+    void handleKeyMismatch(NamespacedConfigSource configSource, SecurePreferencesCallback<Void> callback,
+                           Exception exception, String errorType, boolean allowReset) {
         if (isBiometricDeviceLocked(exception)) {
             callback.onError(biometricDeviceLocked(exception));
             return;
@@ -1113,6 +1113,10 @@ public class FlutterSecureStorage {
                     // Migration failed, check if we should delete
                     if (config.shouldDeleteOnFailure()) {
                         Log.w(TAG, "resetOnError is enabled. Deleting all data as fallback...");
+                        if (!allowReset) {
+                            callback.onError(recoveryStopped(migrationError));
+                            return;
+                        }
                         deleteAllDataAndKeys(configSource, callback, allowReset);
                     } else {
                         Log.e(TAG, "Set resetOnError=true to automatically delete data after migration failure.");
@@ -1130,6 +1134,10 @@ public class FlutterSecureStorage {
 
             if (config.shouldDeleteOnFailure()) {
                 Log.w(TAG, "resetOnError is enabled. Deleting all data and keys to recover.");
+                if (!allowReset) {
+                    callback.onError(recoveryStopped(exception));
+                    return;
+                }
                 deleteAllDataAndKeys(configSource, callback, allowReset);
             } else {
                 Log.e(TAG, "Set resetOnError=true to automatically delete data and recover.");
@@ -1153,8 +1161,12 @@ public class FlutterSecureStorage {
         deleteAllDataAndKeys(configSource, callback, true);
     }
 
-    private void deleteAllDataAndKeys(NamespacedConfigSource configSource, SecurePreferencesCallback<Void> callback,
-                                      boolean allowReset) {
+    void deleteAllDataAndKeys(NamespacedConfigSource configSource, SecurePreferencesCallback<Void> callback,
+                              boolean allowReset) {
+        if (!allowReset) {
+            callback.onError(recoveryStopped(null));
+            return;
+        }
         try {
             // Delete keys from AndroidKeyStore
             try {
@@ -1209,6 +1221,10 @@ public class FlutterSecureStorage {
             Log.e(TAG, "Failed to clean up after key mismatch", cleanupError);
             callback.onError(cleanupError);
         }
+    }
+
+    private Exception recoveryStopped(Exception cause) {
+        return new Exception("Storage cipher recovery stopped after one reset; no further reset is allowed.", cause);
     }
 
     /**

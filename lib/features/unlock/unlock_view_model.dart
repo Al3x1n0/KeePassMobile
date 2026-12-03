@@ -83,6 +83,7 @@ class UnlockViewModel extends AsyncNotifier<void> {
     required String password,
     BiometricPromptTexts? biometricTexts,
   }) async {
+    if (state.isLoading && !_biometricLoading) return;
     final attemptId = ++_attemptId;
     _biometricLoading = false;
     ref.read(biometricUnlockLoadingProvider.notifier).setLoading(false);
