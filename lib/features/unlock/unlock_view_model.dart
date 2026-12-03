@@ -50,6 +50,19 @@ final unlockViewModelProvider =
       UnlockViewModel.new,
     );
 
+/// Generazione osservabile del tipo di caricamento corrente.
+final biometricUnlockLoadingProvider =
+    NotifierProvider.autoDispose<BiometricUnlockLoadingNotifier, bool>(
+      BiometricUnlockLoadingNotifier.new,
+    );
+
+class BiometricUnlockLoadingNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void setLoading(bool value) => state = value;
+}
+
 class UnlockViewModel extends AsyncNotifier<void> {
   int _attemptId = 0;
   bool _biometricLoading = false;
@@ -72,6 +85,7 @@ class UnlockViewModel extends AsyncNotifier<void> {
   }) async {
     final attemptId = ++_attemptId;
     _biometricLoading = false;
+    ref.read(biometricUnlockLoadingProvider.notifier).setLoading(false);
     state = const AsyncLoading();
     final result = await AsyncValue.guard(
       () => _withDemoAccess(args, () => _open(args, password, biometricTexts)),
@@ -89,12 +103,14 @@ class UnlockViewModel extends AsyncNotifier<void> {
     if (state.isLoading) return;
     final attemptId = ++_attemptId;
     _biometricLoading = true;
+    ref.read(biometricUnlockLoadingProvider.notifier).setLoading(true);
     state = const AsyncLoading();
     final result = await AsyncValue.guard(
       () => _withDemoAccess(args, () => _openWithBiometrics(args, texts)),
     );
     if (!ref.mounted || attemptId != _attemptId) return;
     _biometricLoading = false;
+    ref.read(biometricUnlockLoadingProvider.notifier).setLoading(false);
     state = switch (result) {
       AsyncError(
         error: BiometricKeyException(reason: BiometricKeyError.canceled),
@@ -108,6 +124,7 @@ class UnlockViewModel extends AsyncNotifier<void> {
     if (!_biometricLoading) return;
     ++_attemptId;
     _biometricLoading = false;
+    ref.read(biometricUnlockLoadingProvider.notifier).setLoading(false);
     if (ref.mounted) state = const AsyncData(null);
   }
 
@@ -202,9 +219,14 @@ class UnlockViewModel extends AsyncNotifier<void> {
         .lockGeneration;
     final databaseStorage = ref.read(databaseFileStorageProvider);
     final database = await _loadDatabase(databaseStorage, args);
+    if (!ref.mounted || attemptId != _attemptId) return;
     final key = await ref
         .read(biometricKeyStoreProvider)
         .read(args.database.ref, texts: texts);
+    if (!ref.mounted || attemptId != _attemptId) {
+      key?.key.clear();
+      return;
+    }
     if (key == null) {
       throw const BiometricKeyException(BiometricKeyError.invalidated);
     }

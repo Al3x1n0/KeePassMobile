@@ -368,13 +368,19 @@ public class FlutterSecureStorage {
         }
     }
 
-    private void initializeStorageCipher(NamespacedConfigSource configSource, SecurePreferencesCallback<Void> callback) {
+    void initializeStorageCipher(NamespacedConfigSource configSource, SecurePreferencesCallback<Void> callback) {
+        initializeStorageCipher(configSource, callback, true);
+    }
+
+    void initializeStorageCipher(NamespacedConfigSource configSource,
+                                 SecurePreferencesCallback<Void> callback,
+                                 boolean allowReset) {
         try {
             storageCipherFactory = new StorageCipherFactory(configSource, config.getPrefOptionKeyCipherAlgorithm(), config.getPrefOptionStorageCipherAlgorithm(), config);
 
             if (storageCipherFactory.requiresReEncryption()) {
                 Log.w(TAG, "Algorithm changed detected.");
-                handleKeyMismatch(configSource, callback, null, "Algorithm changed detected");
+                handleKeyMismatch(configSource, callback, null, "Algorithm changed detected", allowReset);
                 return;
             }
 
@@ -431,7 +437,7 @@ public class FlutterSecureStorage {
                             return;
                         }
                         handleKeyMismatch(configSource, callback, new Exception(e),
-                                "Biometric key decrypt failed after successful authentication");
+                                "Biometric key decrypt failed after successful authentication", allowReset);
                     }
                 }
 
@@ -442,17 +448,17 @@ public class FlutterSecureStorage {
             });
         } catch (javax.crypto.BadPaddingException e) {
             // Wrong key/padding for cipher, typically after algorithm change
-            handleKeyMismatch(configSource, callback, e, "Bad padding, wrong key for cipher algorithm");
+            handleKeyMismatch(configSource, callback, e, "Bad padding, wrong key for cipher algorithm", allowReset);
         } catch (java.security.InvalidKeyException e) {
             if (isBiometricDeviceLocked(e)) {
                 callback.onError(biometricDeviceLocked(e));
                 return;
             }
             // Key type doesn't match cipher requirements, typically after algorithm change
-            handleKeyMismatch(configSource, callback, e, "Invalid key, key type incompatible with cipher");
+            handleKeyMismatch(configSource, callback, e, "Invalid key, key type incompatible with cipher", allowReset);
         } catch (javax.crypto.IllegalBlockSizeException e) {
             // Wrong cipher mode or block size, typically after algorithm change
-            handleKeyMismatch(configSource, callback, e, "Illegal block size, wrong cipher configuration");
+            handleKeyMismatch(configSource, callback, e, "Illegal block size, wrong cipher configuration", allowReset);
         } catch (java.security.NoSuchAlgorithmException e) {
             // Algorithm not available on this device, cannot recover
             Log.e(TAG, "Cryptographic algorithm not available on this device", e);
@@ -1196,11 +1202,9 @@ public class FlutterSecureStorage {
                 @Override public void onSuccess(Void value) { callback.onSuccess(value); }
                 @Override public void onError(Exception error) {
                     if (isBiometricDeviceLocked(error)) callback.onError(biometricDeviceLocked(error));
-                    else if (allowReset) handleKeyMismatch(configSource, callback, error,
-                            "Storage cipher initialization failed after reset", false);
                     else callback.onError(new Exception("Storage cipher initialization failed after one reset; stopping recovery.", error));
                 }
-            });
+            }, false);
         } catch (Exception cleanupError) {
             Log.e(TAG, "Failed to clean up after key mismatch", cleanupError);
             callback.onError(cleanupError);

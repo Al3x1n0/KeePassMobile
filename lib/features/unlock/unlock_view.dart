@@ -76,7 +76,7 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
         listener?.dispose();
         if (!mounted || !_waitingForUnlockedResume) return;
         final locked = await ref.read(appSecurityProvider).isDeviceLocked();
-        if (!mounted) return;
+        if (!mounted || !_waitingForUnlockedResume) return;
         if (locked) {
           _waitForResume();
           return;
@@ -189,9 +189,7 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
     }
     final state = ref.watch(unlockViewModelProvider);
     final busy = state.isLoading;
-    final biometricLoading = ref
-        .read(unlockViewModelProvider.notifier)
-        .isBiometricLoading;
+    final biometricLoading = ref.watch(biometricUnlockLoadingProvider);
     final passwordBusy = busy && !biometricLoading;
     final keyFile = _keyFile;
     final biometric = _biometric;
@@ -309,7 +307,7 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
                   if (biometric) ...[
                     const SizedBox(height: AppSpacing.s),
                     OutlinedButton.icon(
-                      onPressed: passwordBusy ? null : _unlockWithBiometrics,
+                      onPressed: busy ? null : _unlockWithBiometrics,
                       icon: const Icon(Icons.fingerprint),
                       label: Text(l10n.unlockBiometric),
                     ),
