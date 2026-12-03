@@ -87,6 +87,18 @@ class AppSecurity {
   /// `false` se il controllo non riesce.
   Future<bool> hasStrongBiometrics() => _flag('hasStrongBiometrics');
 
+  /// `true` se il sistema considera bloccato il dispositivo.
+  /// I test senza plugin registrato usano il fallback sicuro `false`.
+  Future<bool> isDeviceLocked() async {
+    try {
+      return await methodChannel.invokeMethod<bool>('isDeviceLocked') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
   /// `true` dove esiste la notifica del database aperto (Android).
   bool get supportsOpenNotification =>
       defaultTargetPlatform == TargetPlatform.android;

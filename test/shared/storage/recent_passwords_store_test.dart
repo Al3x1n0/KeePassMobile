@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:keepass_mobile/shared/storage/file_storage.dart';
 import 'package:keepass_mobile/shared/storage/recent_passwords_store.dart';
 
@@ -104,6 +106,20 @@ void main() {
       platform.failure = null;
       await store.record(first, _id(3));
       expect(await store.read(first), [_id(3), _id(1)]);
+    },
+  );
+
+  test(
+    'timeout di read restituisce lista vuota entro il limite breve',
+    () async {
+      final blocking = Completer<void>();
+      platform.waitForRead = blocking.future;
+      final fastStore = RecentPasswordsStore(
+        storage: const FlutterSecureStorage(),
+      );
+      final result = await fastStore.read(first);
+      expect(result, isEmpty);
+      blocking.complete();
     },
   );
 }

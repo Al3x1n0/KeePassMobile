@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -45,7 +46,9 @@ class RecentPasswordsStore {
     if (!_historyKey.hasMatch(databaseKey)) return const [];
     await _pending;
     try {
-      return await _read(databaseKey);
+      return await _read(databaseKey).timeout(const Duration(seconds: 5));
+    } on TimeoutException {
+      return const [];
     } on PlatformException {
       return const [];
     } on MissingPluginException {

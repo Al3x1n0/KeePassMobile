@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../shared/database/database_errors.dart';
 import '../../shared/database/database_session.dart';
 import '../../shared/security/biometric_key_store.dart';
+import '../../shared/security/device_security.dart';
 import '../../shared/storage/file_storage.dart';
 import '../../shared/storage/remote_cache.dart';
 import '../../shared/storage/remote_storage.dart';
@@ -41,6 +42,7 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
   /// Richiesta biometrica in attesa del ritorno in primo piano (blocco a
   /// schermo spento o con l'app in background).
   AppLifecycleListener? _resume;
+  bool _waitingForUnlockedResume = false;
 
   @override
   void initState() {
@@ -50,19 +52,37 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
     }
   }
 
-  void _autoBiometrics() {
+  Future<void> _autoBiometrics() async {
     if (!mounted) return;
     final lifecycle = WidgetsBinding.instance.lifecycleState;
-    if (lifecycle == null || lifecycle == AppLifecycleState.resumed) {
-      _unlockWithBiometrics();
+    if (lifecycle != null && lifecycle != AppLifecycleState.resumed) {
+      _waitForResume();
       return;
     }
+    if (await ref.read(appSecurityProvider).isDeviceLocked()) {
+      _waitForResume();
+      return;
+    }
+    if (mounted) _unlockWithBiometrics();
+  }
+
+  void _waitForResume() {
+    _waitingForUnlockedResume = true;
+    if (_resume != null) return;
     _resume ??= AppLifecycleListener(
-      onResume: () {
+      onResume: () async {
         final listener = _resume;
         _resume = null;
         listener?.dispose();
-        if (mounted) _unlockWithBiometrics();
+        if (!mounted || !_waitingForUnlockedResume) return;
+        final locked = await ref.read(appSecurityProvider).isDeviceLocked();
+        if (!mounted) return;
+        if (locked) {
+          _waitForResume();
+          return;
+        }
+        _waitingForUnlockedResume = false;
+        _unlockWithBiometrics();
       },
     );
   }
@@ -77,6 +97,9 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
   }
 
   void _unlock() {
+    _waitingForUnlockedResume = false;
+    _resume?.dispose();
+    _resume = null;
     ref
         .read(unlockViewModelProvider.notifier)
         .unlock(
@@ -96,6 +119,7 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
   }
 
   void _unlockWithBiometrics() {
+    _waitingForUnlockedResume = false;
     ref
         .read(unlockViewModelProvider.notifier)
         .unlockWithBiometrics(
@@ -165,6 +189,10 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
     }
     final state = ref.watch(unlockViewModelProvider);
     final busy = state.isLoading;
+    final biometricLoading = ref
+        .read(unlockViewModelProvider.notifier)
+        .isBiometricLoading;
+    final passwordBusy = busy && !biometricLoading;
     final keyFile = _keyFile;
     final biometric = _biometric;
 
@@ -201,7 +229,7 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
                     child: TextField(
                       selectionControls: SensitiveTextEditing.selectionControls,
                       controller: _password,
-                      enabled: !busy,
+                      enabled: !passwordBusy,
                       // Con la richiesta biometrica la tastiera resterebbe sotto.
                       autofocus: !biometric,
                       obscureText: _obscure,
@@ -244,7 +272,7 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
                         : IconButton(
                             tooltip: l10n.unlockRemoveKeyFile,
                             icon: const Icon(Icons.close),
-                            onPressed: busy
+                            onPressed: passwordBusy
                                 ? null
                                 : () => setState(() => _keyFile = null),
                           ),
@@ -253,7 +281,7 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: TextButton(
-                        onPressed: busy ? null : _chooseKeyFile,
+                        onPressed: passwordBusy ? null : _chooseKeyFile,
                         child: Text(l10n.unlockChooseKeyFile),
                       ),
                     ),
@@ -270,18 +298,18 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
                       contentPadding: EdgeInsets.zero,
                       title: Text(l10n.unlockFromCache),
                       value: _offline,
-                      onChanged: busy
+                      onChanged: passwordBusy
                           ? null
                           : (v) => setState(() => _offline = v),
                     ),
                   FilledButton(
-                    onPressed: busy ? null : _unlock,
+                    onPressed: passwordBusy ? null : _unlock,
                     child: Text(l10n.unlockButton),
                   ),
                   if (biometric) ...[
                     const SizedBox(height: AppSpacing.s),
                     OutlinedButton.icon(
-                      onPressed: busy ? null : _unlockWithBiometrics,
+                      onPressed: passwordBusy ? null : _unlockWithBiometrics,
                       icon: const Icon(Icons.fingerprint),
                       label: Text(l10n.unlockBiometric),
                     ),
@@ -301,6 +329,15 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
                           Text(l10n.unlockInProgress),
                         ],
                       ),
+                    ),
+                  ],
+                  if (biometricLoading) ...[
+                    const SizedBox(height: AppSpacing.s),
+                    OutlinedButton(
+                      onPressed: ref
+                          .read(unlockViewModelProvider.notifier)
+                          .cancelBiometricUnlock,
+                      child: Text(l10n.biometricPromptCancel),
                     ),
                   ],
                   if (state case AsyncError(error: FileUnavailableException())

@@ -51,6 +51,11 @@ final unlockViewModelProvider =
     );
 
 class UnlockViewModel extends AsyncNotifier<void> {
+  int _attemptId = 0;
+  bool _biometricLoading = false;
+
+  bool get isBiometricLoading => _biometricLoading;
+
   @override
   FutureOr<void> build() {}
 
@@ -65,12 +70,13 @@ class UnlockViewModel extends AsyncNotifier<void> {
     required String password,
     BiometricPromptTexts? biometricTexts,
   }) async {
-    if (state.isLoading) return;
+    final attemptId = ++_attemptId;
+    _biometricLoading = false;
     state = const AsyncLoading();
     final result = await AsyncValue.guard(
       () => _withDemoAccess(args, () => _open(args, password, biometricTexts)),
     );
-    if (ref.mounted) state = result;
+    if (ref.mounted && attemptId == _attemptId) state = result;
   }
 
   /// Sblocco biometrico (FullUnlock di Keepass2Android, con la chiave
@@ -81,11 +87,14 @@ class UnlockViewModel extends AsyncNotifier<void> {
     required BiometricPromptTexts texts,
   }) async {
     if (state.isLoading) return;
+    final attemptId = ++_attemptId;
+    _biometricLoading = true;
     state = const AsyncLoading();
     final result = await AsyncValue.guard(
       () => _withDemoAccess(args, () => _openWithBiometrics(args, texts)),
     );
-    if (!ref.mounted) return;
+    if (!ref.mounted || attemptId != _attemptId) return;
+    _biometricLoading = false;
     state = switch (result) {
       AsyncError(
         error: BiometricKeyException(reason: BiometricKeyError.canceled),
@@ -93,6 +102,13 @@ class UnlockViewModel extends AsyncNotifier<void> {
         const AsyncData(null),
       _ => result,
     };
+  }
+
+  void cancelBiometricUnlock() {
+    if (!_biometricLoading) return;
+    ++_attemptId;
+    _biometricLoading = false;
+    if (ref.mounted) state = const AsyncData(null);
   }
 
   Future<void> _withDemoAccess(
@@ -180,6 +196,7 @@ class UnlockViewModel extends AsyncNotifier<void> {
     UnlockArgs args,
     BiometricPromptTexts texts,
   ) async {
+    final attemptId = _attemptId;
     final generation = ref
         .read(databaseSessionProvider.notifier)
         .lockGeneration;
@@ -203,7 +220,7 @@ class UnlockViewModel extends AsyncNotifier<void> {
     }
     var started = false;
     try {
-      if (!ref.mounted) return;
+      if (!ref.mounted || attemptId != _attemptId) return;
       started = await _start(
         args,
         database.ref,

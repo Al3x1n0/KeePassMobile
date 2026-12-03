@@ -75,6 +75,30 @@ void main() {
     });
   });
 
+  group('isDeviceLocked', () {
+    tearDown(
+      () => messenger.setMockMethodCallHandler(AppSecurity.methodChannel, null),
+    );
+
+    test('legge lo stato nativo', () async {
+      messenger.setMockMethodCallHandler(
+        AppSecurity.methodChannel,
+        (call) async => call.method == 'isDeviceLocked',
+      );
+      expect(await const AppSecurity().isDeviceLocked(), isTrue);
+    });
+
+    test('errore o plugin assente: false', () async {
+      messenger.setMockMethodCallHandler(
+        AppSecurity.methodChannel,
+        (_) async => throw PlatformException(code: 'locked_unavailable'),
+      );
+      expect(await const AppSecurity().isDeviceLocked(), isFalse);
+      messenger.setMockMethodCallHandler(AppSecurity.methodChannel, null);
+      expect(await const AppSecurity().isDeviceLocked(), isFalse);
+    });
+  });
+
   group('getAppVersion', () {
     tearDown(
       () => messenger.setMockMethodCallHandler(AppSecurity.methodChannel, null),

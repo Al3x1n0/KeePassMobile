@@ -64,6 +64,7 @@ class AppSecurityPlugin :
     when (call.method) {
       "getAppVersion" -> result.success(getAppVersion())
       "hasStrongBiometrics" -> result.success(hasStrongBiometrics())
+      "isDeviceLocked" -> result.success(isDeviceLocked())
       "requestNotificationPermission" -> requestNotificationPermission(result)
       "showOpenNotification" -> {
         val ctx = context
@@ -120,6 +121,17 @@ class AppSecurityPlugin :
       }
       status == BiometricManager.BIOMETRIC_SUCCESS
     } catch (e: SecurityException) {
+      false
+    }
+  }
+
+  private fun isDeviceLocked(): Boolean {
+    val ctx = context ?: return false
+    val keyguard = ctx.getSystemService(android.app.KeyguardManager::class.java) ?: return false
+    return try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) keyguard.isDeviceLocked
+      else @Suppress("DEPRECATION") keyguard.isKeyguardLocked
+    } catch (_: RuntimeException) {
       false
     }
   }

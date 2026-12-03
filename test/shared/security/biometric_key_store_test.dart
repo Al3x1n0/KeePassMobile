@@ -116,6 +116,11 @@ void main() {
       BiometricKeyError.unavailable,
     );
     expect(
+      of('BIOMETRIC_DEVICE_LOCKED: Device locked'),
+      BiometricKeyError.failed,
+    );
+    expect(of('Android Keystore: DEVICE_LOCKED'), BiometricKeyError.failed);
+    expect(
       of('Biometric authentication error [13]: Annulla'),
       BiometricKeyError.canceled,
     );
@@ -135,6 +140,27 @@ void main() {
       of('Unexpected security result code', -25300),
       BiometricKeyError.failed,
     );
+  });
+
+  test('device bloccato su read preserva marker e chiave salvata', () async {
+    await store.store(file, key(), texts: texts);
+    platform.failure = PlatformException(
+      code: 'Exception encountered',
+      message: 'BIOMETRIC_DEVICE_LOCKED: Device locked',
+    );
+
+    await expectLater(
+      store.read(file, texts: texts),
+      throwsA(
+        isA<BiometricKeyException>().having(
+          (e) => e.reason,
+          'reason',
+          BiometricKeyError.failed,
+        ),
+      ),
+    );
+    expect(store.isEnabled(file), isTrue);
+    expect(platform.data, hasLength(1));
   });
 
   test('rimozione di un file e di tutti', () async {

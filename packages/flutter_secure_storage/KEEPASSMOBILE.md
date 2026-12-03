@@ -17,6 +17,13 @@ Va rimossa quando una versione pubblicata contiene entrambe le correzioni.
    titolo, sottotitolo e pulsante negativo restavano quelli della prima operazione del processo
    (anche i predefiniti inglesi, se era una `delete`). Ora il plugin passa a ogni chiamata la
    configurazione con i testi (`setPromptConfig`), usata solo per la richiesta.
+3. **Keystore bloccato e recupero limitato.** `initializeStorageCipher`, `withStorageCipher` e il
+   recupero della chiave tra namespace classificano l'intera catena delle cause. `UserNotAuthenticatedException`,
+   `KeyStoreException` con `Device locked`/`DEVICE_LOCKED`/codice `-72`, e le eccezioni di chiave quando
+   `KeyguardManager.isDeviceLocked()` è vero terminano con `BIOMETRIC_DEVICE_LOCKED`; non avviano
+   `handleKeyMismatch`, non cancellano la chiave Keystore, dati o marker in SharedPreferences. Il
+   reset per mismatch permanente usa `allowReset`: una singola reinizializzazione è consentita e un
+   secondo errore termina la callback senza ricorsione né `StackOverflowError` sul worker.
 
 ## Segnalazione al progetto (da aprire su GitHub, mogol/flutter_secure_storage)
 

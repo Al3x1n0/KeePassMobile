@@ -533,6 +533,35 @@ void main() {
       },
     );
 
+    test(
+      'annullamento invalida biometria pendente e lascia prevalere password',
+      () async {
+        final (container, _) = await enabled();
+        final delayedRead = Completer<void>();
+        secure.waitForRead = delayedRead.future;
+        final vm = container.read(unlockViewModelProvider.notifier);
+        final biometric = unlockWithBiometrics(container);
+        await pumpEventQueue();
+        expect(vm.isBiometricLoading, isTrue);
+        vm.cancelBiometricUnlock();
+        expect(container.read(unlockViewModelProvider).isLoading, isFalse);
+
+        secure.waitForRead = null;
+        await vm.unlock(
+          args: UnlockArgs(database: picked(name)),
+          password: 'password',
+        );
+        final session = container.read(databaseSessionProvider);
+        expect(session, isNotNull);
+
+        delayedRead.complete();
+        await biometric;
+        await pumpEventQueue();
+        expect(container.read(databaseSessionProvider), same(session));
+        expect(container.read(unlockViewModelProvider), isA<AsyncData<void>>());
+      },
+    );
+
     test('apre il database con la chiave salvata, senza password', () async {
       final (container, _) = await enabled();
 

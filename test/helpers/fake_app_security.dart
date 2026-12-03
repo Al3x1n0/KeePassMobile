@@ -8,6 +8,7 @@ class FakeAppSecurity extends AppSecurity {
   FakeAppSecurity({this.biometrics = false});
 
   bool biometrics;
+  bool deviceLocked = false;
   final events = StreamController<void>.broadcast();
 
   /// Permesso concesso e notifiche attive nel sistema.
@@ -22,6 +23,9 @@ class FakeAppSecurity extends AppSecurity {
 
   @override
   Future<bool> hasStrongBiometrics() async => biometrics;
+
+  @override
+  Future<bool> isDeviceLocked() async => deviceLocked;
 
   @override
   Stream<void> screenOff() => events.stream;

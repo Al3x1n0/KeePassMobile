@@ -232,11 +232,11 @@ public class FlutterSecureStorage {
 
                 @Override
                 public void onError(Exception e) {
-                    callback.onError(e);
+                    callback.onError(isBiometricDeviceLocked(e) ? biometricDeviceLocked(e) : e);
                 }
             });
         } catch (Exception e) {
-            callback.onError(e);
+            callback.onError(isBiometricDeviceLocked(e) ? biometricDeviceLocked(e) : e);
         }
     }
 
@@ -347,7 +347,7 @@ public class FlutterSecureStorage {
                             @Override
                             public void onError(Exception e) {
                                 Log.e(TAG, "Authentication failed while relocating biometric app key (new location)", e);
-                                callback.onError(e);
+                                callback.onError(isBiometricDeviceLocked(e) ? biometricDeviceLocked(e) : e);
                             }
                         });
                     } catch (Exception e) {
@@ -359,12 +359,12 @@ public class FlutterSecureStorage {
                 @Override
                 public void onError(Exception e) {
                     Log.e(TAG, "Authentication failed while relocating biometric app key (old location)", e);
-                    callback.onError(e);
+                    callback.onError(isBiometricDeviceLocked(e) ? biometricDeviceLocked(e) : e);
                 }
             });
         } catch (Exception e) {
             Log.e(TAG, "Failed to begin biometric app key relocation", e);
-            callback.onError(e);
+            callback.onError(isBiometricDeviceLocked(e) ? biometricDeviceLocked(e) : e);
         }
     }
 
@@ -426,6 +426,10 @@ public class FlutterSecureStorage {
                         // independently of BiometricPrompt's own success signal). Recover the
                         // same way a synchronous key mismatch does, instead of leaving the store
                         // permanently broken.
+                        if (isBiometricDeviceLocked(e)) {
+                            callback.onError(biometricDeviceLocked(e));
+                            return;
+                        }
                         handleKeyMismatch(configSource, callback, new Exception(e),
                                 "Biometric key decrypt failed after successful authentication");
                     }
@@ -433,13 +437,17 @@ public class FlutterSecureStorage {
 
                 @Override
                 public void onError(Exception e) {
-                    callback.onError(e);
+                    callback.onError(isBiometricDeviceLocked(e) ? biometricDeviceLocked(e) : e);
                 }
             });
         } catch (javax.crypto.BadPaddingException e) {
             // Wrong key/padding for cipher, typically after algorithm change
             handleKeyMismatch(configSource, callback, e, "Bad padding, wrong key for cipher algorithm");
         } catch (java.security.InvalidKeyException e) {
+            if (isBiometricDeviceLocked(e)) {
+                callback.onError(biometricDeviceLocked(e));
+                return;
+            }
             // Key type doesn't match cipher requirements, typically after algorithm change
             handleKeyMismatch(configSource, callback, e, "Invalid key, key type incompatible with cipher");
         } catch (javax.crypto.IllegalBlockSizeException e) {
@@ -451,8 +459,38 @@ public class FlutterSecureStorage {
             callback.onError(new Exception("Required cryptographic algorithm not supported by device.", e));
         } catch (Exception e) {
             Log.e(TAG, "Failed to initialize storage cipher", e);
-            callback.onError(e);
+            callback.onError(isBiometricDeviceLocked(e) ? biometricDeviceLocked(e) : e);
         }
+    }
+
+    @androidx.annotation.VisibleForTesting
+    boolean isBiometricDeviceLocked(Throwable error) {
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            String message = cause.getMessage();
+            if (cause instanceof android.security.keystore.UserNotAuthenticatedException
+                    || (message != null && (message.contains("Device locked")
+                    || message.contains("DEVICE_LOCKED") || message.contains("-72")))) {
+                return true;
+            }
+        }
+        for (Throwable cause = error; cause != null; cause = cause.getCause()) {
+            if (cause instanceof java.security.InvalidKeyException || cause instanceof android.security.KeyStoreException) {
+                return isDeviceLocked();
+            }
+        }
+        return false;
+    }
+
+    private Exception biometricDeviceLocked(Throwable cause) {
+        return new Exception("BIOMETRIC_DEVICE_LOCKED: Device is locked; unlock the device and try again.", cause);
+    }
+
+    private boolean isDeviceLocked() {
+        KeyguardManager keyguard = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
+        if (keyguard == null) return false;
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                ? keyguard.isDeviceLocked()
+                : keyguard.isKeyguardLocked();
     }
 
     /**
@@ -1033,6 +1071,15 @@ public class FlutterSecureStorage {
      */
     private void handleKeyMismatch(NamespacedConfigSource configSource, SecurePreferencesCallback<Void> callback,
                                    Exception exception, String errorType) {
+        handleKeyMismatch(configSource, callback, exception, errorType, true);
+    }
+
+    private void handleKeyMismatch(NamespacedConfigSource configSource, SecurePreferencesCallback<Void> callback,
+                                   Exception exception, String errorType, boolean allowReset) {
+        if (isBiometricDeviceLocked(exception)) {
+            callback.onError(biometricDeviceLocked(exception));
+            return;
+        }
         Log.e(TAG, "Key mismatch detected during cipher initialization: " + errorType, exception);
         Log.e(TAG, "This typically occurs after an algorithm change.");
         Log.e(TAG, "Stored key cannot be decrypted with current algorithm.");
@@ -1060,7 +1107,7 @@ public class FlutterSecureStorage {
                     // Migration failed, check if we should delete
                     if (config.shouldDeleteOnFailure()) {
                         Log.w(TAG, "resetOnError is enabled. Deleting all data as fallback...");
-                        deleteAllDataAndKeys(configSource, callback);
+                        deleteAllDataAndKeys(configSource, callback, allowReset);
                     } else {
                         Log.e(TAG, "Set resetOnError=true to automatically delete data after migration failure.");
                         String userMessage = String.format(
@@ -1077,7 +1124,7 @@ public class FlutterSecureStorage {
 
             if (config.shouldDeleteOnFailure()) {
                 Log.w(TAG, "resetOnError is enabled. Deleting all data and keys to recover.");
-                deleteAllDataAndKeys(configSource, callback);
+                deleteAllDataAndKeys(configSource, callback, allowReset);
             } else {
                 Log.e(TAG, "Set resetOnError=true to automatically delete data and recover.");
                 Log.e(TAG, "Or set migrateOnAlgorithmChange=true to preserve data during algorithm changes.");
@@ -1097,6 +1144,11 @@ public class FlutterSecureStorage {
      * Extracted from handleKeyMismatch for reuse.
      */
     private void deleteAllDataAndKeys(NamespacedConfigSource configSource, SecurePreferencesCallback<Void> callback) {
+        deleteAllDataAndKeys(configSource, callback, true);
+    }
+
+    private void deleteAllDataAndKeys(NamespacedConfigSource configSource, SecurePreferencesCallback<Void> callback,
+                                      boolean allowReset) {
         try {
             // Delete keys from AndroidKeyStore
             try {
@@ -1140,7 +1192,15 @@ public class FlutterSecureStorage {
             Log.w(TAG, "All data deleted. Reinitializing with new algorithm...");
 
             // Retry initialization with clean state
-            initializeStorageCipher(configSource, callback);
+            initializeStorageCipher(configSource, new SecurePreferencesCallback<>() {
+                @Override public void onSuccess(Void value) { callback.onSuccess(value); }
+                @Override public void onError(Exception error) {
+                    if (isBiometricDeviceLocked(error)) callback.onError(biometricDeviceLocked(error));
+                    else if (allowReset) handleKeyMismatch(configSource, callback, error,
+                            "Storage cipher initialization failed after reset", false);
+                    else callback.onError(new Exception("Storage cipher initialization failed after one reset; stopping recovery.", error));
+                }
+            });
         } catch (Exception cleanupError) {
             Log.e(TAG, "Failed to clean up after key mismatch", cleanupError);
             callback.onError(cleanupError);

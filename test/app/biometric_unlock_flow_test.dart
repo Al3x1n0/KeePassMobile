@@ -10,12 +10,14 @@ import 'package:keepass_mobile/app/database_navigation_shell.dart';
 import 'package:keepass_mobile/features/file_select/recent_files.dart';
 import 'package:keepass_mobile/l10n/app_localizations.dart';
 import 'package:keepass_mobile/shared/security/biometric_key_store.dart';
+import 'package:keepass_mobile/shared/security/device_security.dart';
 import 'package:keepass_mobile/shared/storage/file_storage.dart';
 import 'package:keepass_mobile/shared/storage/preferences.dart';
 import 'package:kpasslib/kpasslib.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../helpers/fake_secure_storage.dart';
+import '../helpers/fake_app_security.dart';
 import '../helpers/home_menu.dart';
 import '../helpers/test_database.dart';
 
@@ -82,6 +84,42 @@ void main() {
     await pumpUntilFound(tester, find.text('Conto'));
     expect(secure.options.length, greaterThan(requests));
   });
+
+  testWidgets(
+    'device locked non avvia auto-biometria finché resumed e sbloccato',
+    (tester) async {
+      final security = FakeAppSecurity()..deviceLocked = true;
+      final secure = FakeSecureStorage.install();
+      SharedPreferences.setMockInitialValues({
+        RecentFilesRepository.storageKey: [
+          jsonEncode(RecentFile(database: databaseRef).toJson()),
+        ],
+      });
+      final prefs = (await tester.runAsync(SharedPreferences.getInstance))!;
+      await tester.runAsync(
+        () => BiometricKeyStore(prefs).store(databaseRef, key, texts: texts),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            appSecurityProvider.overrideWithValue(security),
+          ],
+          child: const KeePassMobileApp(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      final requests = secure.options.length;
+      expect(find.text(l10n.unlockButton), findsOneWidget);
+      expect(secure.options.length, requests);
+
+      security.deviceLocked = false;
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await pumpUntilFound(tester, find.text('Conto'));
+      expect(secure.options.length, greaterThan(requests));
+    },
+  );
 
   testWidgets('annullata: si resta sullo sblocco, con il pulsante biometrico', (
     tester,

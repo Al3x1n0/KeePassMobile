@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -40,11 +41,9 @@ class RemoteCredentialStore {
   /// `null` se non ci sono o non si leggono (archivio non disponibile).
   Future<RemoteCredentials?> read(FileRef file) async {
     try {
-      final raw = await _storage.read(
-        key: keyOf(file),
-        aOptions: _android,
-        iOptions: _ios,
-      );
+      final raw = await _storage
+          .read(key: keyOf(file), aOptions: _android, iOptions: _ios)
+          .timeout(const Duration(seconds: 5));
       if (raw == null) return null;
       final json = jsonDecode(raw);
       if (json case {'u': final String user, 'p': final String secret}) {
@@ -56,6 +55,10 @@ class RemoteCredentialStore {
       }
     } on PlatformException {
       // Archivio illeggibile: le credenziali si chiedono di nuovo.
+    } on TimeoutException {
+      // Credenziali richieste nuovamente senza bloccare l'interfaccia.
+    } on MissingPluginException {
+      // Archivio sicuro non disponibile.
     } on FormatException {
       // Valore illeggibile: come se non ci fosse.
     }
@@ -65,31 +68,39 @@ class RemoteCredentialStore {
   /// `false` se l'archivio non le accetta: si chiederanno di nuovo.
   Future<bool> write(FileRef file, RemoteCredentials credentials) async {
     try {
-      await _storage.write(
-        key: keyOf(file),
-        value: jsonEncode({
-          'u': credentials.userName,
-          'p': credentials.password,
-          'k': ?credentials.privateKey,
-        }),
-        aOptions: _android,
-        iOptions: _ios,
-      );
+      await _storage
+          .write(
+            key: keyOf(file),
+            value: jsonEncode({
+              'u': credentials.userName,
+              'p': credentials.password,
+              'k': ?credentials.privateKey,
+            }),
+            aOptions: _android,
+            iOptions: _ios,
+          )
+          .timeout(const Duration(seconds: 5));
       return true;
     } on PlatformException {
+      return false;
+    } on TimeoutException {
+      return false;
+    } on MissingPluginException {
       return false;
     }
   }
 
   Future<void> remove(FileRef file) async {
     try {
-      await _storage.delete(
-        key: keyOf(file),
-        aOptions: _android,
-        iOptions: _ios,
-      );
+      await _storage
+          .delete(key: keyOf(file), aOptions: _android, iOptions: _ios)
+          .timeout(const Duration(seconds: 5));
     } on PlatformException {
       // Già assenti o archivio non disponibile.
+    } on TimeoutException {
+      // La cancellazione non deve bloccare il flusso chiamante.
+    } on MissingPluginException {
+      // Archivio sicuro non disponibile.
     }
   }
 }

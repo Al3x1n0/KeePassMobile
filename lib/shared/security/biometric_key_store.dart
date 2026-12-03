@@ -293,6 +293,11 @@ class BiometricKeyStore {
   @visibleForTesting
   static BiometricKeyError errorOf(PlatformException e) {
     final message = e.message ?? '';
+    if (message.contains('BIOMETRIC_DEVICE_LOCKED') ||
+        message.contains('Device locked') ||
+        message.contains('DEVICE_LOCKED')) {
+      return BiometricKeyError.failed;
+    }
     if (message.contains('BIOMETRIC_UNAVAILABLE')) {
       return BiometricKeyError.unavailable;
     }
