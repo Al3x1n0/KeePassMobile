@@ -220,6 +220,7 @@ Future<void> _expectButtons(
     );
   }
   expect(find.byTooltip(l10n.close), findsOneWidget);
+  expect(find.byType(FloatingActionButton), findsNWidgets(labels.length + 1));
   final closeFab = tester.widget<FloatingActionButton>(
     find
         .ancestor(
@@ -278,6 +279,28 @@ void main() {
                 scale: scale,
                 brightness: scale == 2 ? Brightness.dark : Brightness.light,
               );
+              final closedScrim = find.byType(ColoredBox).evaluate().where((
+                element,
+              ) {
+                final box = tester.widget<ColoredBox>(
+                  find.byWidget(element.widget),
+                );
+                return box.color ==
+                    Theme.of(tester.element(find.byType(Scaffold).last))
+                        .colorScheme
+                        .scrim
+                        .withValues(alpha: 0.32);
+              });
+              expect(closedScrim, hasLength(1));
+              expect(
+                tester
+                    .widget<ColoredBox>(
+                      find.byWidget(closedScrim.single.widget),
+                    )
+                    .color
+                    .a,
+                0.32,
+              );
               await _expectButtons(tester, l10n, additional: additional);
               expect(find.byTooltip(l10n.fileSelectOpenMenu), findsNothing);
 
@@ -286,7 +309,6 @@ void main() {
               final firstFab = find.byType(FloatingActionButton).last;
 
               // then
-              final contentTop = tester.getRect(find.byType(AppBar)).bottom;
               if (recentCount == 0) {
                 final message = find.text(l10n.fileSelectNoRecent);
                 expect(

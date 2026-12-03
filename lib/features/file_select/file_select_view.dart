@@ -354,9 +354,11 @@ class _FileSelectViewState extends ConsumerState<FileSelectView>
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: _closeMenu,
-                      child: AnimatedOpacity(
-                        opacity: _menuController.value,
-                        duration: Duration.zero,
+                      child: FadeTransition(
+                        opacity: CurvedAnimation(
+                          parent: _menuController,
+                          curve: Curves.easeInOut,
+                        ),
                         child: ColoredBox(
                           color: theme.colorScheme.scrim.withValues(
                             alpha: 0.32,
@@ -374,90 +376,114 @@ class _FileSelectViewState extends ConsumerState<FileSelectView>
                           : media.padding.right),
                   bottom:
                       media.padding.bottom + AppSpacing.m + 56.0 + AppSpacing.s,
-                  child: ConstrainedBox(
-                    constraints: BoxConstraints(maxHeight: menuMaxHeight),
-                    child: SingleChildScrollView(
-                      reverse: true,
-                      primary: false,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          for (
-                            var index = 0;
-                            index < menuActions.length;
-                            index++
-                          )
-                            Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: AppSpacing.s,
-                              ),
-                              child: ConstrainedBox(
-                                constraints: BoxConstraints(
-                                  maxWidth:
-                                      media.size.width -
-                                      media.padding.horizontal -
-                                      AppSpacing.m * 2,
-                                ),
-                                child: SizedBox(
-                                  height: math.max(
-                                    56,
-                                    buttonHeights[menuActions[index].$1]!,
-                                  ),
-                                  child: AnimatedBuilder(
-                                    animation: _menuController,
-                                    child: FloatingActionButton.extended(
-                                      heroTag:
-                                          'file-select-menu-${menuActions[index].$1}-${widget.additional}',
-                                      onPressed: () {
-                                        _closeMenu();
-                                        menuActions[index].$3();
-                                      },
-                                      icon: Icon(menuActions[index].$2),
-                                      label: SizedBox(
-                                        width: labelWidth,
-                                        child: Text(
-                                          menuActions[index].$1,
-                                          softWrap: true,
+                  child: AnimatedBuilder(
+                    animation: _menuController,
+                    builder: (context, child) => Visibility(
+                      visible: _menuOpen || !_menuController.isDismissed,
+                      maintainState: true,
+                      maintainAnimation: true,
+                      maintainSize: true,
+                      maintainSemantics: true,
+                      child: child!,
+                    ),
+                    child: IgnorePointer(
+                      ignoring: !_menuOpen,
+                      child: ExcludeSemantics(
+                        excluding: !_menuOpen,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(maxHeight: menuMaxHeight),
+                          child: SingleChildScrollView(
+                            reverse: true,
+                            primary: false,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                for (
+                                  var index = 0;
+                                  index < menuActions.length;
+                                  index++
+                                )
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      bottom: AppSpacing.s,
+                                    ),
+                                    child: ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        maxWidth:
+                                            media.size.width -
+                                            media.padding.horizontal -
+                                            AppSpacing.m * 2,
+                                      ),
+                                      child: SizedBox(
+                                        height: math.max(
+                                          56,
+                                          buttonHeights[menuActions[index].$1]!,
+                                        ),
+                                        child: AnimatedBuilder(
+                                          animation: _menuController,
+                                          child: FloatingActionButton.extended(
+                                            heroTag:
+                                                'file-select-menu-${menuActions[index].$1}-${widget.additional}',
+                                            onPressed: () {
+                                              _closeMenu();
+                                              menuActions[index].$3();
+                                            },
+                                            icon: Icon(menuActions[index].$2),
+                                            label: SizedBox(
+                                              width: labelWidth,
+                                              child: Text(
+                                                menuActions[index].$1,
+                                                softWrap: true,
+                                              ),
+                                            ),
+                                          ),
+                                          builder: (context, child) {
+                                            final delay =
+                                                ((menuActions.length -
+                                                        index -
+                                                        1) /
+                                                    menuActions.length) *
+                                                .2;
+                                            final t =
+                                                ((_menuController.value -
+                                                            delay) /
+                                                        (1 - delay))
+                                                    .clamp(0.0, 1.0);
+                                            final animation = CurvedAnimation(
+                                              parent: AlwaysStoppedAnimation(t),
+                                              curve: Curves.easeOutBack,
+                                            );
+                                            final fade = CurvedAnimation(
+                                              parent: AlwaysStoppedAnimation(t),
+                                              curve: Curves.easeOut,
+                                            );
+                                            return FadeTransition(
+                                              opacity: fade,
+                                              child: SlideTransition(
+                                                position: Tween<Offset>(
+                                                  begin: const Offset(0.14, 0),
+                                                  end: Offset.zero,
+                                                ).animate(animation),
+                                                textDirection:
+                                                    Directionality.of(context),
+                                                child: ScaleTransition(
+                                                  alignment:
+                                                      Alignment.centerRight,
+                                                  scale: animation,
+                                                  child: child,
+                                                ),
+                                              ),
+                                            );
+                                          },
                                         ),
                                       ),
                                     ),
-                                    builder: (context, child) {
-                                      final delay =
-                                          ((menuActions.length - index - 1) /
-                                              menuActions.length) *
-                                          .2;
-                                      final t =
-                                          ((_menuController.value - delay) /
-                                                  (1 - delay))
-                                              .clamp(0.0, 1.0);
-                                      final animation = CurvedAnimation(
-                                        parent: AlwaysStoppedAnimation(t),
-                                        curve: Curves.easeOutBack,
-                                      );
-                                      return FadeTransition(
-                                        opacity: animation,
-                                        child: SlideTransition(
-                                          position: Tween<Offset>(
-                                            begin: const Offset(0.14, 0),
-                                            end: Offset.zero,
-                                          ).animate(animation),
-                                          textDirection: Directionality.of(
-                                            context,
-                                          ),
-                                          child: ScaleTransition(
-                                            alignment: Alignment.centerRight,
-                                            scale: animation,
-                                            child: child,
-                                          ),
-                                        ),
-                                      );
-                                    },
                                   ),
-                                ),
-                              ),
+                              ],
                             ),
-                        ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
