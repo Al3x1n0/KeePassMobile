@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
@@ -41,8 +42,10 @@ void main() {
   Future<FakeSecureStorage> pumpApp(
     WidgetTester tester, {
     bool canceled = false,
+    Future<void>? waitForRead,
   }) async {
     final secure = FakeSecureStorage.install();
+    secure.waitForRead = waitForRead;
     SharedPreferences.setMockInitialValues({
       RecentFilesRepository.storageKey: [
         jsonEncode(RecentFile(database: databaseRef).toJson()),
@@ -120,6 +123,66 @@ void main() {
       expect(secure.options.length, greaterThan(requests));
     },
   );
+
+  testWidgets('annulla prompt biometrico e sblocca subito con password', (
+    tester,
+  ) async {
+    final pendingRead = Completer<void>();
+    final secure = await pumpApp(tester, waitForRead: pendingRead.future);
+    for (var i = 0; i < 100; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+      if (find.text(l10n.biometricPromptCancel).evaluate().isNotEmpty) break;
+    }
+    expect(find.text(l10n.biometricPromptCancel), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    await tester.tap(find.text(l10n.biometricPromptCancel));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text(l10n.biometricPromptCancel), findsNothing);
+    final passwordField = find.byType(TextField).first;
+    expect(tester.widget<TextField>(passwordField).enabled, isTrue);
+
+    pendingRead.complete();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump();
+    secure.waitForRead = null;
+    await tester.enterText(passwordField, testMasterKey);
+    await tester.tap(find.text(l10n.unlockButton));
+    await pumpUntilFound(tester, find.text('Conto'));
+  });
+
+  testWidgets('password durante biometria passa subito a passwordBusy', (
+    tester,
+  ) async {
+    final pendingRead = Completer<void>();
+    final secure = await pumpApp(tester, waitForRead: pendingRead.future);
+    for (var i = 0; i < 100; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump();
+      if (find.text(l10n.biometricPromptCancel).evaluate().isNotEmpty) break;
+    }
+    expect(find.text(l10n.biometricPromptCancel), findsOneWidget);
+
+    secure.waitForRead = null;
+    final passwordField = find.byType(TextField).first;
+    await tester.enterText(passwordField, testMasterKey);
+    await tester.tap(find.text(l10n.unlockButton));
+    await tester.pump();
+    expect(find.text(l10n.biometricPromptCancel), findsNothing);
+    expect(find.text(l10n.unlockInProgress), findsOneWidget);
+    expect(tester.widget<TextField>(passwordField).enabled, isFalse);
+
+    pendingRead.complete();
+    await pumpUntilFound(tester, find.text('Conto'));
+  });
 
   testWidgets('annullata: si resta sullo sblocco, con il pulsante biometrico', (
     tester,
