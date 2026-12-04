@@ -1533,6 +1533,9 @@ class AppLocalizationsMr extends AppLocalizations {
   String get entryTemplateEmpty => 'नवी नोंद';
 
   @override
+  String get entryMoreTemplates => 'अधिक टेम्पलेट...';
+
+  @override
   String get settingsExpireTan => 'TAN नोंद उघडल्यावर तिची मुदत संपवा';
 
   @override

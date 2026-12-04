@@ -14,6 +14,7 @@ import '../../shared/storage/file_storage.dart';
 import '../../shared/storage/remote_storage.dart';
 import '../../shared/ui/app_snack_bar.dart';
 import '../../shared/ui/demo_database_dialog.dart';
+import '../../shared/ui/speed_dial.dart';
 import '../unlock/relock.dart';
 import '../unlock/unlock_view_model.dart';
 import 'demo_database.dart';
@@ -51,11 +52,7 @@ class _FileSelectViewState extends ConsumerState<FileSelectView>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _reopenAfterLock());
-    _menuController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 320),
-      reverseDuration: const Duration(milliseconds: 180),
-    );
+    _menuController = createSpeedDialController(this);
   }
 
   @override
@@ -114,84 +111,33 @@ class _FileSelectViewState extends ConsumerState<FileSelectView>
       if (next != null) _reopenAfterLock();
     });
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final theme = Theme.of(context);
-        final fabTheme = theme.floatingActionButtonTheme;
-        final media = MediaQuery.of(context);
-        final labelStyle =
-            fabTheme.extendedTextStyle ?? theme.textTheme.labelLarge!;
-        final textStyle = media.boldText
-            ? labelStyle.copyWith(fontWeight: FontWeight.bold)
-            : labelStyle;
-        final iconSize = fabTheme.iconSize ?? AppFileSelectLayout.fabIconSize;
-        final labels = [
-          if (!widget.additional) l10n.fileSelectNewDatabase,
-          l10n.fileSelectOpenFile,
-          l10n.remoteOpenTitle,
-        ];
-        final labelChrome =
-            AppFileSelectLayout.fabPadding.horizontal + iconSize + AppSpacing.s;
-        final painter = TextPainter(
-          textDirection: Directionality.of(context),
-          textScaler: media.textScaler,
-          locale: Localizations.localeOf(context),
-        );
-        var labelWidth = 0.0;
-        for (final label in labels) {
-          painter.text = TextSpan(text: label, style: textStyle);
-          painter.layout();
-          labelWidth = math.max(labelWidth, painter.width);
-        }
-        labelWidth = math.min(
-          labelWidth.ceilToDouble(),
-          math.max(
-            0,
-            constraints.maxWidth -
-                media.padding.horizontal -
-                AppSpacing.m * 2 -
-                labelChrome,
-          ),
-        );
-        final buttonHeights = <String, double>{};
-        for (final label in labels) {
-          painter.text = TextSpan(text: label, style: textStyle);
-          painter.layout(maxWidth: labelWidth);
-          buttonHeights[label] = math.max(
-            AppFileSelectLayout.fabMinHeight,
-            painter.height.ceilToDouble() + AppSpacing.s * 2,
-          );
-        }
-        painter.dispose();
-        final bottomClearance = 56.0 + media.padding.bottom;
-        final menuMaxHeight = math.max(
-          AppFileSelectLayout.fabMinHeight,
-          constraints.maxHeight -
-              media.padding.vertical -
-              media.viewInsets.bottom -
-              kToolbarHeight -
-              AppSpacing.m * 2 -
-              56.0 -
-              AppSpacing.s,
-        );
-        final menuActions = [
-          if (!widget.additional)
-            (
-              l10n.fileSelectNewDatabase,
-              Icons.note_add_outlined,
-              () => context.push(AppRoutes.createDatabase),
-            ),
-          (l10n.fileSelectOpenFile, Icons.folder_open, _openFile),
-          (
-            l10n.remoteOpenTitle,
-            Icons.cloud_outlined,
-            () => context.push(
-              widget.additional
-                  ? AppRoutes.additionalRemote
-                  : AppRoutes.remoteOpen,
-            ),
-          ),
-        ];
+    final media = MediaQuery.of(context);
+    final bottomClearance = 56.0 + media.padding.bottom;
+    final menuActions = [
+      if (!widget.additional)
+        SpeedDialAction(
+          heroTag: 'file-select-menu-${l10n.fileSelectNewDatabase}-${widget.additional}',
+          label: l10n.fileSelectNewDatabase,
+          icon: const Icon(Icons.note_add_outlined),
+          onPressed: () => context.push(AppRoutes.createDatabase),
+        ),
+      SpeedDialAction(
+        heroTag: 'file-select-menu-${l10n.fileSelectOpenFile}-${widget.additional}',
+        label: l10n.fileSelectOpenFile,
+        icon: const Icon(Icons.folder_open),
+        onPressed: _openFile,
+      ),
+      SpeedDialAction(
+        heroTag: 'file-select-menu-${l10n.remoteOpenTitle}-${widget.additional}',
+        label: l10n.remoteOpenTitle,
+        icon: const Icon(Icons.cloud_outlined),
+        onPressed: () => context.push(
+          widget.additional
+              ? AppRoutes.additionalRemote
+              : AppRoutes.remoteOpen,
+        ),
+      ),
+    ];
 
         final content = SafeArea(
           bottom: false,
@@ -325,180 +271,25 @@ class _FileSelectViewState extends ConsumerState<FileSelectView>
                   ),
               ],
             ),
-            floatingActionButton: FloatingActionButton(
+            floatingActionButton: SpeedDialFab(
               heroTag: 'file-select-toggle-${widget.additional}',
+              open: _menuOpen,
               onPressed: _toggleMenu,
               tooltip: _menuOpen ? l10n.close : l10n.fileSelectOpenMenu,
-              backgroundColor: _menuOpen ? theme.colorScheme.surface : null,
-              foregroundColor: _menuOpen ? theme.colorScheme.primary : null,
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 180),
-                transitionBuilder: (child, animation) => FadeTransition(
-                  opacity: animation,
-                  child: ScaleTransition(scale: animation, child: child),
-                ),
-                child: Icon(
-                  _menuOpen ? Icons.close : Icons.folder_outlined,
-                  key: ValueKey(_menuOpen),
-                ),
-              ),
+              icon: const Icon(Icons.folder_outlined),
             ),
             floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
             floatingActionButtonAnimator: FloatingActionButtonAnimator.scaling,
-            body: Stack(
-              children: [
-                Positioned.fill(child: content),
-                Positioned.fill(
-                  child: IgnorePointer(
-                    ignoring: !_menuOpen,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: _closeMenu,
-                      child: FadeTransition(
-                        opacity: CurvedAnimation(
-                          parent: _menuController,
-                          curve: Curves.easeInOut,
-                        ),
-                        child: ColoredBox(
-                          color: theme.colorScheme.scrim.withValues(
-                            alpha: 0.32,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                PositionedDirectional(
-                  end:
-                      AppSpacing.m +
-                      (Directionality.of(context) == TextDirection.rtl
-                          ? media.padding.left
-                          : media.padding.right),
-                  bottom:
-                      media.padding.bottom + AppSpacing.m + 56.0 + AppSpacing.s,
-                  child: AnimatedBuilder(
-                    animation: _menuController,
-                    builder: (context, child) => Visibility(
-                      visible: _menuOpen || !_menuController.isDismissed,
-                      maintainState: true,
-                      maintainAnimation: true,
-                      maintainSize: true,
-                      maintainSemantics: true,
-                      child: child!,
-                    ),
-                    child: IgnorePointer(
-                      ignoring: !_menuOpen,
-                      child: ExcludeSemantics(
-                        excluding: !_menuOpen,
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(maxHeight: menuMaxHeight),
-                          child: SingleChildScrollView(
-                            reverse: true,
-                            primary: false,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                for (
-                                  var index = 0;
-                                  index < menuActions.length;
-                                  index++
-                                )
-                                  Padding(
-                                    padding: const EdgeInsets.only(
-                                      bottom: AppSpacing.s,
-                                    ),
-                                    child: ConstrainedBox(
-                                      constraints: BoxConstraints(
-                                        maxWidth:
-                                            media.size.width -
-                                            media.padding.horizontal -
-                                            AppSpacing.m * 2,
-                                      ),
-                                      child: SizedBox(
-                                        height: math.max(
-                                          56,
-                                          buttonHeights[menuActions[index].$1]!,
-                                        ),
-                                        child: AnimatedBuilder(
-                                          animation: _menuController,
-                                          child: FloatingActionButton.extended(
-                                            heroTag:
-                                                'file-select-menu-${menuActions[index].$1}-${widget.additional}',
-                                            onPressed: () {
-                                              _closeMenu();
-                                              menuActions[index].$3();
-                                            },
-                                            icon: Icon(menuActions[index].$2),
-                                            label: SizedBox(
-                                              width: labelWidth,
-                                              child: Text(
-                                                menuActions[index].$1,
-                                                softWrap: true,
-                                              ),
-                                            ),
-                                          ),
-                                          builder: (context, child) {
-                                            final delay =
-                                                ((menuActions.length -
-                                                        index -
-                                                        1) /
-                                                    menuActions.length) *
-                                                .2;
-                                            final t =
-                                                ((_menuController.value -
-                                                            delay) /
-                                                        (1 - delay))
-                                                    .clamp(0.0, 1.0);
-                                            final animation = CurvedAnimation(
-                                              parent: AlwaysStoppedAnimation(t),
-                                              curve: Curves.easeOutBack,
-                                            );
-                                            final fade = CurvedAnimation(
-                                              parent: AlwaysStoppedAnimation(t),
-                                              curve: Curves.easeOut,
-                                            );
-                                            return FadeTransition(
-                                              opacity: fade,
-                                              child: SlideTransition(
-                                                position: Tween<Offset>(
-                                                  begin: const Offset(0.14, 0),
-                                                  end: Offset.zero,
-                                                ).animate(animation),
-                                                textDirection:
-                                                    Directionality.of(context),
-                                                child: ScaleTransition(
-                                                  alignment:
-                                                      Directionality.of(
-                                                            context,
-                                                          ) ==
-                                                          TextDirection.rtl
-                                                      ? Alignment.centerLeft
-                                                      : Alignment.centerRight,
-                                                  scale: animation,
-                                                  child: child,
-                                                ),
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            body: SpeedDialOverlay(
+              open: _menuOpen,
+              controller: _menuController,
+              onClose: _closeMenu,
+              actions: menuActions,
+              heroTagPrefix: 'file-select-menu-${widget.additional}',
+              child: content,
             ),
           ),
         );
-      },
-    );
   }
 
   Future<void> _openFile() async {

@@ -1532,6 +1532,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get entryTemplateEmpty => 'Mục mới';
 
   @override
+  String get entryMoreTemplates => 'Thêm mẫu...';
+
+  @override
   String get settingsExpireTan => 'Đánh dấu mục TAN hết hạn khi mở';
 
   @override

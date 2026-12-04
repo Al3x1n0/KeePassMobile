@@ -451,6 +451,7 @@
   "templateIssueDate": "Дата выдачи",
   "templateHolder": "Держатель карты",
   "entryTemplateEmpty": "Новая запись",
+  "entryMoreTemplates": "Другие шаблоны...",
   "settingsExpireTan": "Помечать записи TAN истёкшими при открытии",
   "settingsExpireTanHint": "Помечает TAN как использованный при открытии сведений о нём.",
   "entryEditTotpScan": "Сканировать QR-код",

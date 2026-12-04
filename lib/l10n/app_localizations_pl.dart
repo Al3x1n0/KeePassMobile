@@ -1550,6 +1550,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get entryTemplateEmpty => 'Nowy wpis';
 
   @override
+  String get entryMoreTemplates => 'Więcej szablonów...';
+
+  @override
   String get settingsExpireTan => 'Oznaczaj wpisy TAN jako wygasłe po otwarciu';
 
   @override

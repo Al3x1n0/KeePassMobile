@@ -1551,6 +1551,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get entryTemplateEmpty => 'Neuer Eintrag';
 
   @override
+  String get entryMoreTemplates => 'Weitere Vorlagen...';
+
+  @override
   String get settingsExpireTan => 'TAN-Einträge beim Öffnen ablaufen lassen';
 
   @override

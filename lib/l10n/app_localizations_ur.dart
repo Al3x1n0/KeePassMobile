@@ -1533,6 +1533,9 @@ class AppLocalizationsUr extends AppLocalizations {
   String get entryTemplateEmpty => 'نیا اندراج';
 
   @override
+  String get entryMoreTemplates => 'مزید ٹیمپلیٹس...';
+
+  @override
   String get settingsExpireTan => 'کھولنے پر TAN اندراجات کی میعاد ختم کریں';
 
   @override

@@ -451,6 +451,7 @@
   "templateIssueDate": "Tanggal penerbitan",
   "templateHolder": "Pemegang kartu",
   "entryTemplateEmpty": "Entri baru",
+  "entryMoreTemplates": "Templat lainnya...",
   "settingsExpireTan": "Kedaluwarsakan entri TAN saat dibuka",
   "settingsExpireTanHint": "Tandai TAN sebagai sudah digunakan saat detailnya dibuka.",
   "entryEditTotpScan": "Pindai kode QR",

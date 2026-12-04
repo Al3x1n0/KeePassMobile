@@ -1532,6 +1532,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get entryTemplateEmpty => 'Yeni kayıt';
 
   @override
+  String get entryMoreTemplates => 'Diğer şablonlar...';
+
+  @override
   String get settingsExpireTan => 'Açılan TAN kayıtlarının süresini sonlandır';
 
   @override

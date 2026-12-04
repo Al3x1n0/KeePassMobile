@@ -604,6 +604,7 @@ void main() {
 
           // then: tutte le righe sono contigue, senza separatori.
           final labels = [
+            strings.groupCreate,
             strings.templateGroup,
             strings.favoritesTitle,
             strings.groupSort,
@@ -613,6 +614,7 @@ void main() {
             strings.groupLock,
           ];
           final icons = [
+            Icons.create_new_folder_outlined,
             Icons.style_outlined,
             Icons.star_border,
             Icons.sort,
@@ -706,7 +708,7 @@ void main() {
       // then
       expect(
         find.byWidgetPredicate((widget) => widget is PopupMenuItem<Object?>),
-        findsNWidgets(7),
+        findsNWidgets(8),
       );
       expect(find.text(l10n.groupLock), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -766,14 +768,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.byWidgetPredicate((widget) => widget is PopupMenuItem<Object?>),
-        findsNWidgets(7),
+        findsNWidgets(8),
       );
       expect(find.byType(BottomSheet), findsNothing);
       await tester.tap(find.text(l10n.syncNow));
       await tester.pumpAndSettle();
       expect(
         find.byWidgetPredicate((widget) => widget is PopupMenuItem<Object?>),
-        findsNWidgets(7),
+        findsNWidgets(8),
       );
       actions.setBusy(false);
     },
@@ -812,7 +814,7 @@ void main() {
       expect(find.text(l10n.dbSettingsRecycleBin), findsOneWidget);
       expect(
         find.byWidgetPredicate((widget) => widget is PopupMenuItem<Object?>),
-        findsNWidgets(6),
+        findsNWidgets(7),
       );
     },
   );

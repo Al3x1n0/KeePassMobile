@@ -1483,6 +1483,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get entryTemplateEmpty => '새 항목';
 
   @override
+  String get entryMoreTemplates => '템플릿 더보기...';
+
+  @override
   String get settingsExpireTan => '열어 본 TAN 항목을 만료 처리';
 
   @override

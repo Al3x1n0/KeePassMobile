@@ -1535,6 +1535,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get entryTemplateEmpty => 'नई प्रविष्टि';
 
   @override
+  String get entryMoreTemplates => 'अन्य टेम्पलेट...';
+
+  @override
   String get settingsExpireTan =>
       'खोलने पर TAN प्रविष्टियों की वैधता समाप्त करें';
 

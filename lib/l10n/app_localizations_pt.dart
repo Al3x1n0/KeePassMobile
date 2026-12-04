@@ -1550,6 +1550,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get entryTemplateEmpty => 'Nova entrada';
 
   @override
+  String get entryMoreTemplates => 'Mais modelos...';
+
+  @override
   String get settingsExpireTan =>
       'Marcar as entradas TAN como expiradas ao abri-las';
 

@@ -451,6 +451,7 @@
   "templateIssueDate": "تاريخ الإصدار",
   "templateHolder": "حامل البطاقة",
   "entryTemplateEmpty": "إدخال جديد",
+  "entryMoreTemplates": "المزيد من القوالب...",
   "settingsExpireTan": "إنهاء صلاحية إدخالات TAN عند فتحها",
   "settingsExpireTanHint": "وضع علامة على TAN بأنه استُخدم عند فتح تفاصيله.",
   "entryEditTotpScan": "مسح رمز QR",

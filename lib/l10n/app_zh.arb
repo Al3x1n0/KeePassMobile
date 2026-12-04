@@ -451,6 +451,7 @@
   "templateIssueDate": "签发日期",
   "templateHolder": "持卡人",
   "entryTemplateEmpty": "新建条目",
+  "entryMoreTemplates": "更多模板...",
   "settingsExpireTan": "打开 TAN 条目时将其设为过期",
   "settingsExpireTanHint": "打开 TAN 详情时将其标为已使用。",
   "entryEditTotpScan": "扫描二维码",

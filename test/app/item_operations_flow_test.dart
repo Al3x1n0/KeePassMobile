@@ -57,12 +57,16 @@ void main() {
     await tester.pump(const Duration(milliseconds: 350));
   }
 
-  Future<void> addGroup(WidgetTester tester) async {
-    await tester.tap(find.byTooltip(l10n.groupAddEntry));
-    await tester.pumpAndSettle();
-    expect(find.text(l10n.groupAddTitle), findsOneWidget);
-    expect(find.text(l10n.entryTemplateEmpty), findsOneWidget);
-    await tester.tap(find.text(l10n.groupCreate));
+  Future<void> addGroup(WidgetTester tester, {bool home = true}) async {
+    if (home) {
+      await selectHomeAction(tester, l10n, l10n.groupCreate);
+    } else {
+      await tester.tap(find.byTooltip(l10n.groupAddEntry));
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.groupAddTitle), findsOneWidget);
+      expect(find.text(l10n.entryTemplateEmpty), findsOneWidget);
+      await tester.tap(find.text(l10n.groupCreate));
+    }
     await tester.pumpAndSettle();
   }
 
@@ -182,7 +186,7 @@ void main() {
     await open(tester);
     await tester.tap(find.text('Origine'));
     await tester.pumpAndSettle();
-    await addGroup(tester);
+    await addGroup(tester, home: false);
     await tester.enterText(find.byType(TextFormField), 'Sottogruppo');
     await tester.tap(find.text(l10n.entryEditSave));
     await pumpUntilFound(tester, find.widgetWithText(ListTile, 'Sottogruppo'));

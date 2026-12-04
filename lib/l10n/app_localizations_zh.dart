@@ -1457,6 +1457,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get entryTemplateEmpty => '新建条目';
 
   @override
+  String get entryMoreTemplates => '更多模板...';
+
+  @override
   String get settingsExpireTan => '打开 TAN 条目时将其设为过期';
 
   @override
@@ -3165,6 +3168,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get entryTemplateEmpty => '新增項目';
+
+  @override
+  String get entryMoreTemplates => '更多範本...';
 
   @override
   String get settingsExpireTan => '開啟 TAN 項目時將其設為過期';

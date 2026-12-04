@@ -451,6 +451,7 @@
   "templateIssueDate": "Data de emissão",
   "templateHolder": "Titular do cartão",
   "entryTemplateEmpty": "Nova entrada",
+  "entryMoreTemplates": "Mais modelos...",
   "settingsExpireTan": "Marcar as entradas TAN como expiradas ao abri-las",
   "settingsExpireTanHint": "Marca um TAN como usado quando você abre os detalhes da entrada.",
   "entryEditTotpScan": "Ler código QR",

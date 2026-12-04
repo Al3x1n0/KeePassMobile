@@ -1548,6 +1548,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get entryTemplateEmpty => 'Новая запись';
 
   @override
+  String get entryMoreTemplates => 'Другие шаблоны...';
+
+  @override
   String get settingsExpireTan => 'Помечать записи TAN истёкшими при открытии';
 
   @override

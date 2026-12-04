@@ -1483,6 +1483,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get entryTemplateEmpty => '新規エントリー';
 
   @override
+  String get entryMoreTemplates => 'その他のテンプレート...';
+
+  @override
   String get settingsExpireTan => '開いた TAN エントリーを期限切れにする';
 
   @override

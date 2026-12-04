@@ -100,7 +100,7 @@ void main() {
           );
           final list = find.byType(ListView);
           final scaffold = find.byType(Scaffold);
-          final fab = find.byType(FloatingActionButton);
+          final fab = find.byType(FloatingActionButton).hitTestable();
           expect(tester.widget<Scaffold>(scaffold).extendBody, isTrue);
           expect(tester.getRect(list).bottom, 640);
           final capsuleBounds = tester.getRect(_capsule());

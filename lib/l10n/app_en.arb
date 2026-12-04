@@ -720,6 +720,7 @@
   "templateIssueDate": "Date of issue",
   "templateHolder": "Card holder",
   "entryTemplateEmpty": "New entry",
+  "entryMoreTemplates": "More templates...",
   "settingsExpireTan": "Expire TAN entries when opened",
   "settingsExpireTanHint": "Mark a TAN as used when its details are opened.",
   "entryEditTotpScan": "Scan QR code",

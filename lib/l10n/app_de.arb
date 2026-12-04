@@ -451,6 +451,7 @@
   "templateIssueDate": "Ausstellungsdatum",
   "templateHolder": "Karteninhaber",
   "entryTemplateEmpty": "Neuer Eintrag",
+  "entryMoreTemplates": "Weitere Vorlagen...",
   "settingsExpireTan": "TAN-Einträge beim Öffnen ablaufen lassen",
   "settingsExpireTanHint": "Markiert eine TAN als verwendet, sobald du ihre Details öffnest.",
   "entryEditTotpScan": "QR-Code scannen",

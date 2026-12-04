@@ -451,6 +451,7 @@
   "templateIssueDate": "जारी करने की तारीख",
   "templateHolder": "कार्डधारक",
   "entryTemplateEmpty": "नई प्रविष्टि",
+  "entryMoreTemplates": "अन्य टेम्पलेट...",
   "settingsExpireTan": "खोलने पर TAN प्रविष्टियों की वैधता समाप्त करें",
   "settingsExpireTanHint": "विवरण खोलने पर TAN को इस्तेमाल किया हुआ चिह्नित करें।",
   "entryEditTotpScan": "QR कोड स्कैन करें",

@@ -1537,6 +1537,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get entryTemplateEmpty => 'Entri baru';
 
   @override
+  String get entryMoreTemplates => 'Templat lainnya...';
+
+  @override
   String get settingsExpireTan => 'Kedaluwarsakan entri TAN saat dibuka';
 
   @override

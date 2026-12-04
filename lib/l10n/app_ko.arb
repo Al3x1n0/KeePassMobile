@@ -451,6 +451,7 @@
   "templateIssueDate": "발급일",
   "templateHolder": "카드 소유자",
   "entryTemplateEmpty": "새 항목",
+  "entryMoreTemplates": "템플릿 더보기...",
   "settingsExpireTan": "열어 본 TAN 항목을 만료 처리",
   "settingsExpireTanHint": "TAN 상세 정보를 열면 사용한 것으로 표시합니다.",
   "entryEditTotpScan": "QR 코드 스캔",

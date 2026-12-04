@@ -451,6 +451,7 @@
   "templateIssueDate": "Ngày cấp",
   "templateHolder": "Chủ thẻ",
   "entryTemplateEmpty": "Mục mới",
+  "entryMoreTemplates": "Thêm mẫu...",
   "settingsExpireTan": "Đánh dấu mục TAN hết hạn khi mở",
   "settingsExpireTanHint": "Đánh dấu TAN là đã dùng khi mở thông tin chi tiết.",
   "entryEditTotpScan": "Quét mã QR",

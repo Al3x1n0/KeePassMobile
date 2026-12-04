@@ -451,6 +451,7 @@
   "templateIssueDate": "Fecha de expedición",
   "templateHolder": "Titular de la tarjeta",
   "entryTemplateEmpty": "Nueva entrada",
+  "entryMoreTemplates": "Más plantillas...",
   "settingsExpireTan": "Marcar como caducadas las entradas TAN al abrirlas",
   "settingsExpireTanHint": "Marca el TAN como usado cuando abras sus detalles.",
   "entryEditTotpScan": "Escanear código QR",

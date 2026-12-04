@@ -451,6 +451,7 @@
   "templateIssueDate": "Data wydania",
   "templateHolder": "Posiadacz karty",
   "entryTemplateEmpty": "Nowy wpis",
+  "entryMoreTemplates": "Więcej szablonów...",
   "settingsExpireTan": "Oznaczaj wpisy TAN jako wygasłe po otwarciu",
   "settingsExpireTanHint": "Oznacza TAN jako użyty po otwarciu jego szczegółów.",
   "entryEditTotpScan": "Zeskanuj kod QR",

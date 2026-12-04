@@ -1561,6 +1561,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get entryTemplateEmpty => 'Nouvelle entrée';
 
   @override
+  String get entryMoreTemplates => 'Plus de modèles...';
+
+  @override
   String get settingsExpireTan =>
       'Marquer les entrées TAN comme expirées à l’ouverture';
 

@@ -451,6 +451,7 @@
   "templateIssueDate": "ইস্যুর তারিখ",
   "templateHolder": "কার্ডধারী",
   "entryTemplateEmpty": "নতুন ভুক্তি",
+  "entryMoreTemplates": "আরও টেমপ্লেট...",
   "settingsExpireTan": "খোলার সময় TAN ভুক্তির মেয়াদ শেষ করুন",
   "settingsExpireTanHint": "বিবরণ খোলা হলে TAN ব্যবহৃত হিসেবে চিহ্নিত করুন।",
   "entryEditTotpScan": "QR কোড স্ক্যান করুন",

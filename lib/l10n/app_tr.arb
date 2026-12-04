@@ -451,6 +451,7 @@
   "templateIssueDate": "Veriliş tarihi",
   "templateHolder": "Kart sahibi",
   "entryTemplateEmpty": "Yeni kayıt",
+  "entryMoreTemplates": "Diğer şablonlar...",
   "settingsExpireTan": "Açılan TAN kayıtlarının süresini sonlandır",
   "settingsExpireTanHint": "Ayrıntıları açılan TAN’ı kullanılmış olarak işaretler.",
   "entryEditTotpScan": "QR kodu tara",

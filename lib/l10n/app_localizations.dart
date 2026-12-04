@@ -2841,6 +2841,12 @@ abstract class AppLocalizations {
   /// **'New entry'**
   String get entryTemplateEmpty;
 
+  /// No description provided for @entryMoreTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'More templates...'**
+  String get entryMoreTemplates;
+
   /// No description provided for @settingsExpireTan.
   ///
   /// In en, this message translates to:

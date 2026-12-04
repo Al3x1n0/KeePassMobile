@@ -169,10 +169,10 @@ void main() {
       await tester.pumpAndSettle();
       await unlock(tester);
 
-      // Il pulsante di aggiunta mostra le azioni del gruppo.
+      // Il pulsante di aggiunta mostra le azioni rapide della Home.
       await tester.tap(find.byTooltip(l10n.groupAddEntry));
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(ListTile, l10n.groupCreate), findsOneWidget);
+      expect(find.text(l10n.entryTemplateEmpty), findsOneWidget);
       for (final action in actions) {
         expect(find.text(action), findsNothing);
       }

@@ -1528,6 +1528,9 @@ class AppLocalizationsBn extends AppLocalizations {
   String get entryTemplateEmpty => 'নতুন ভুক্তি';
 
   @override
+  String get entryMoreTemplates => 'আরও টেমপ্লেট...';
+
+  @override
   String get settingsExpireTan => 'খোলার সময় TAN ভুক্তির মেয়াদ শেষ করুন';
 
   @override

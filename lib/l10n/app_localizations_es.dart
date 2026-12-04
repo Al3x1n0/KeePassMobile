@@ -1558,6 +1558,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get entryTemplateEmpty => 'Nueva entrada';
 
   @override
+  String get entryMoreTemplates => 'Más plantillas...';
+
+  @override
   String get settingsExpireTan =>
       'Marcar como caducadas las entradas TAN al abrirlas';
 

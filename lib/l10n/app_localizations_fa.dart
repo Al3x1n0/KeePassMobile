@@ -1534,6 +1534,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get entryTemplateEmpty => 'ورودی جدید';
 
   @override
+  String get entryMoreTemplates => 'الگوهای بیشتر...';
+
+  @override
   String get settingsExpireTan => 'منقضی کردن ورودی‌های TAN هنگام باز کردن';
 
   @override

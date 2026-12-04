@@ -451,6 +451,7 @@
   "templateIssueDate": "اجرا کی تاریخ",
   "templateHolder": "کارڈ ہولڈر",
   "entryTemplateEmpty": "نیا اندراج",
+  "entryMoreTemplates": "مزید ٹیمپلیٹس...",
   "settingsExpireTan": "کھولنے پر TAN اندراجات کی میعاد ختم کریں",
   "settingsExpireTanHint": "تفصیلات کھولنے پر TAN کو استعمال شدہ نشان زد کریں۔",
   "entryEditTotpScan": "QR کوڈ اسکین کریں",

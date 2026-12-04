@@ -1537,6 +1537,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get entryTemplateEmpty => 'إدخال جديد';
 
   @override
+  String get entryMoreTemplates => 'المزيد من القوالب...';
+
+  @override
   String get settingsExpireTan => 'إنهاء صلاحية إدخالات TAN عند فتحها';
 
   @override

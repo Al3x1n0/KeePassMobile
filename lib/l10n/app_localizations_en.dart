@@ -1534,6 +1534,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get entryTemplateEmpty => 'New entry';
 
   @override
+  String get entryMoreTemplates => 'More templates...';
+
+  @override
   String get settingsExpireTan => 'Expire TAN entries when opened';
 
   @override

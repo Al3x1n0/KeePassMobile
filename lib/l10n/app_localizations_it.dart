@@ -1544,6 +1544,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get entryTemplateEmpty => 'Nuova voce';
 
   @override
+  String get entryMoreTemplates => 'Altri modelli...';
+
+  @override
   String get settingsExpireTan => 'Segna i TAN come scaduti';
 
   @override

@@ -482,6 +482,7 @@
   "templateIssueDate": "Data di emissione",
   "templateHolder": "Titolare carta",
   "entryTemplateEmpty": "Nuova voce",
+  "entryMoreTemplates": "Altri modelli...",
   "settingsExpireTan": "Segna i TAN come scaduti",
   "settingsExpireTanHint": "Segna un TAN come utilizzato quando ne apri il dettaglio.",
   "entryEditTotpScan": "Scansiona codice QR",

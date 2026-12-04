@@ -451,6 +451,7 @@
   "templateIssueDate": "تاریخ صدور",
   "templateHolder": "دارندهٔ کارت",
   "entryTemplateEmpty": "ورودی جدید",
+  "entryMoreTemplates": "الگوهای بیشتر...",
   "settingsExpireTan": "منقضی کردن ورودی‌های TAN هنگام باز کردن",
   "settingsExpireTanHint": "با باز شدن جزئیات TAN، آن را به‌عنوان استفاده‌شده علامت بزنید.",
   "entryEditTotpScan": "اسکن کد QR",

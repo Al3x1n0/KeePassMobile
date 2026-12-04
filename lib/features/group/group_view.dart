@@ -28,6 +28,7 @@ import '../../shared/ui/expandable_section.dart';
 import '../../shared/ui/group_destination_sheet.dart';
 import '../../shared/ui/remote_cache_banner.dart';
 import '../../shared/ui/selection_sheet.dart';
+import '../../shared/ui/speed_dial.dart';
 import '../database_settings/biometric_unlock_view_model.dart';
 import '../file_select/recent_files.dart';
 import '../favorites/favorites_view_model.dart';
@@ -37,6 +38,7 @@ import 'group_edit_dialog.dart';
 import 'group_view_model.dart';
 
 enum _HomeAction {
+  createGroup,
   favorites,
   templates,
   sort,
@@ -69,9 +71,40 @@ class GroupView extends ConsumerStatefulWidget {
   ConsumerState<GroupView> createState() => _GroupViewState();
 }
 
-class _GroupViewState extends ConsumerState<GroupView> {
+class _GroupViewState extends ConsumerState<GroupView>
+    with SingleTickerProviderStateMixin {
   final _selected = <String>{};
   bool _synchronizing = false;
+  bool _menuOpen = false;
+  late final AnimationController _menuController;
+
+  @override
+  void initState() {
+    super.initState();
+    _menuController = createSpeedDialController(this);
+  }
+
+  @override
+  void dispose() {
+    _menuController.dispose();
+    super.dispose();
+  }
+
+  void _closeMenu() {
+    if (_menuOpen) {
+      setState(() => _menuOpen = false);
+      _menuController.reverse();
+    }
+  }
+
+  void _toggleMenu() {
+    setState(() => _menuOpen = !_menuOpen);
+    if (_menuOpen) {
+      _menuController.forward();
+    } else {
+      _menuController.reverse();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -303,13 +336,105 @@ class _GroupViewState extends ConsumerState<GroupView> {
       ),
     ];
 
+    final bodyContent = Builder(
+      builder: (context) => Column(
+        children: [
+          const RemoteCacheBanner(),
+          Expanded(
+            child: listIsEmpty
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.l),
+                      child: Text(
+                        inTemplates ? l10n.templatesEmpty : l10n.groupEmpty,
+                      ),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: _selected.isEmpty
+                        ? EdgeInsets.only(
+                            bottom:
+                                MediaQuery.paddingOf(context).bottom +
+                                (inBin
+                                    ? AppSpacing.m
+                                    : AppNavigationLayout.fabClearance),
+                          )
+                        : null,
+                    itemCount:
+                        recentSectionCount +
+                        visibleGroups.length +
+                        content.entries.length,
+                    itemBuilder: (context, index) {
+                      if (index < recentSectionCount) {
+                        return _RecentPasswordsSection(
+                          entries: recentEntries,
+                          enabled: _selected.isEmpty,
+                        );
+                      }
+                      final groupIndex = index - recentSectionCount;
+                      if (groupIndex < visibleGroups.length) {
+                        final group = visibleGroups[groupIndex];
+                        final groupId = itemIdOf(group);
+                        return ListTile(
+                          leading: DatabaseItemIcon(
+                            item: group,
+                            database: session.database,
+                          ),
+                          title: Text(
+                            group.name,
+                            style: TextStyle(
+                              fontSize: ref
+                                  .watch(
+                                    appSettingsProvider.select(
+                                      (s) => s.listTextSize,
+                                    ),
+                                  )
+                                  .toDouble(),
+                            ),
+                          ),
+                          selected: _selected.contains(groupId),
+                          trailing: _selected.contains(groupId)
+                              ? Icon(
+                                  Icons.check_circle,
+                                  color: Theme.of(context).colorScheme.primary,
+                                )
+                              : null,
+                          onLongPress: () => toggleSelection(groupId),
+                          onTap: _selected.isNotEmpty
+                              ? () => toggleSelection(groupId)
+                              : () => context.push(AppRoutes.group(groupId)),
+                        );
+                      }
+                      final entry = content
+                          .entries[groupIndex - visibleGroups.length];
+                      final entryId = itemIdOf(entry);
+                      return EntryTile(
+                        entry: entry,
+                        selected: _selected.contains(entryId),
+                        showChevron: _selected.isEmpty,
+                        onLongPress: () => toggleSelection(entryId),
+                        onTap: _selected.isEmpty
+                            ? null
+                            : () => toggleSelection(entryId),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+
     return _BiometricOfferHost(
       enabled: isHome,
       child: PopScope(
-        canPop: _selected.isEmpty,
+        canPop: _selected.isEmpty && !(_menuOpen && isHome),
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && _selected.isNotEmpty && !busy) {
-            _updateSelection(_selected.clear);
+          if (!didPop) {
+            if (_menuOpen && isHome) {
+              _closeMenu();
+            } else if (_selected.isNotEmpty && !busy) {
+              _updateSelection(_selected.clear);
+            }
           }
         },
         child: SelectionAppBarBuilder(
@@ -349,6 +474,12 @@ class _GroupViewState extends ConsumerState<GroupView> {
                       ),
                       ActionPopupMenu<_HomeAction>(
                         items: [
+                          _homeMenuItem(
+                            _HomeAction.createGroup,
+                            Icons.create_new_folder_outlined,
+                            l10n.groupCreate,
+                            enabled: !busy,
+                          ),
                           _homeMenuItem(
                             _HomeAction.templates,
                             Icons.style_outlined,
@@ -393,6 +524,8 @@ class _GroupViewState extends ConsumerState<GroupView> {
                         ],
                         onSelected: (action) {
                           switch (action) {
+                            case _HomeAction.createGroup:
+                              _editGroup(context, ref, id);
                             case _HomeAction.templates:
                               context.push(AppRoutes.templates);
                             case _HomeAction.favorites:
@@ -435,6 +568,14 @@ class _GroupViewState extends ConsumerState<GroupView> {
                 : null,
             floatingActionButton: inBin || _selected.isNotEmpty
                 ? null
+                : isHome
+                ? SpeedDialFab(
+                    heroTag: 'home-add-toggle',
+                    open: _menuOpen,
+                    onPressed: busy ? null : _toggleMenu,
+                    tooltip: _menuOpen ? l10n.close : l10n.groupAddEntry,
+                    icon: const Icon(Icons.add),
+                  )
                 : FloatingActionButton(
                     tooltip: l10n.groupAddEntry,
                     onPressed: busy
@@ -444,99 +585,21 @@ class _GroupViewState extends ConsumerState<GroupView> {
                               : _addItem(context, session.database, id),
                     child: const Icon(Icons.add),
                   ),
-            body: Builder(
-              builder: (context) => Column(
-                children: [
-                  const RemoteCacheBanner(),
-                  Expanded(
-                    child: listIsEmpty
-                        ? Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(AppSpacing.l),
-                              child: Text(
-                                inTemplates
-                                    ? l10n.templatesEmpty
-                                    : l10n.groupEmpty,
-                              ),
-                            ),
-                          )
-                        : ListView.builder(
-                            padding: _selected.isEmpty
-                                ? EdgeInsets.only(
-                                    bottom:
-                                        MediaQuery.paddingOf(context).bottom +
-                                        (inBin
-                                            ? AppSpacing.m
-                                            : AppNavigationLayout.fabClearance),
-                                  )
-                                : null,
-                            itemCount:
-                                recentSectionCount +
-                                visibleGroups.length +
-                                content.entries.length,
-                            itemBuilder: (context, index) {
-                              if (index < recentSectionCount) {
-                                return _RecentPasswordsSection(
-                                  entries: recentEntries,
-                                  enabled: _selected.isEmpty,
-                                );
-                              }
-                              final groupIndex = index - recentSectionCount;
-                              if (groupIndex < visibleGroups.length) {
-                                final group = visibleGroups[groupIndex];
-                                final groupId = itemIdOf(group);
-                                return ListTile(
-                                  leading: DatabaseItemIcon(
-                                    item: group,
-                                    database: session.database,
-                                  ),
-                                  title: Text(
-                                    group.name,
-                                    style: TextStyle(
-                                      fontSize: ref
-                                          .watch(
-                                            appSettingsProvider.select(
-                                              (s) => s.listTextSize,
-                                            ),
-                                          )
-                                          .toDouble(),
-                                    ),
-                                  ),
-                                  selected: _selected.contains(groupId),
-                                  trailing: _selected.contains(groupId)
-                                      ? Icon(
-                                          Icons.check_circle,
-                                          color: Theme.of(context)
-                                              .colorScheme
-                                              .primary,
-                                        )
-                                      : null,
-                                  onLongPress: () => toggleSelection(groupId),
-                                  onTap: _selected.isNotEmpty
-                                      ? () => toggleSelection(groupId)
-                                      : () => context.push(
-                                          AppRoutes.group(groupId),
-                                        ),
-                                );
-                              }
-                              final entry = content
-                                  .entries[groupIndex - visibleGroups.length];
-                              final entryId = itemIdOf(entry);
-                              return EntryTile(
-                                entry: entry,
-                                selected: _selected.contains(entryId),
-                                showChevron: _selected.isEmpty,
-                                onLongPress: () => toggleSelection(entryId),
-                                onTap: _selected.isEmpty
-                                    ? null
-                                    : () => toggleSelection(entryId),
-                              );
-                            },
-                          ),
-                  ),
-                ],
-              ),
-            ),
+            body: isHome
+                ? SpeedDialOverlay(
+                    open: _menuOpen && _selected.isEmpty,
+                    controller: _menuController,
+                    onClose: _closeMenu,
+                    actions: _homeSpeedDialActions(
+                      context,
+                      l10n,
+                      session.database,
+                      id,
+                    ),
+                    heroTagPrefix: 'home-add-menu',
+                    child: bodyContent,
+                  )
+                : bodyContent,
           ),
         ),
       ),
@@ -544,8 +607,48 @@ class _GroupViewState extends ConsumerState<GroupView> {
   }
 
   void _updateSelection(VoidCallback change) {
+    if (_menuOpen) {
+      _menuOpen = false;
+      _menuController.reverse();
+    }
     setState(change);
     DatabaseNavigationShell.selectionChanged(context, _selected.isNotEmpty);
+  }
+
+  List<SpeedDialAction> _homeSpeedDialActions(
+    BuildContext context,
+    AppLocalizations l10n,
+    KdbxDatabase database,
+    String groupId,
+  ) {
+    final templates = entryTemplates(database);
+    final visibleTemplates = templates.length > 3
+        ? templates.take(3).toList()
+        : templates;
+    return [
+      if (templates.length > 3)
+        SpeedDialAction(
+          label: l10n.entryMoreTemplates,
+          icon: const Icon(Icons.apps),
+          onPressed: () => _addItem(context, database, groupId),
+        ),
+      for (final template in visibleTemplates)
+        SpeedDialAction(
+          label: entryTitle(template).isEmpty
+              ? l10n.entryUntitled
+              : entryTitle(template),
+          icon: DatabaseItemIcon(item: template, database: database),
+          onPressed: () => context.push(
+            AppRoutes.newEntry(groupId),
+            extra: itemIdOf(template),
+          ),
+        ),
+      SpeedDialAction(
+        label: l10n.entryTemplateEmpty,
+        icon: const Icon(Icons.add),
+        onPressed: () => context.push(AppRoutes.newEntry(groupId)),
+      ),
+    ];
   }
 
   ActionPopupItem<_HomeAction> _homeMenuItem(

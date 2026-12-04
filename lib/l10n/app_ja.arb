@@ -451,6 +451,7 @@
   "templateIssueDate": "発行日",
   "templateHolder": "名義人",
   "entryTemplateEmpty": "新規エントリー",
+  "entryMoreTemplates": "その他のテンプレート...",
   "settingsExpireTan": "開いた TAN エントリーを期限切れにする",
   "settingsExpireTanHint": "TAN の詳細を開くと使用済みとして記録します。",
   "entryEditTotpScan": "QR コードをスキャン",

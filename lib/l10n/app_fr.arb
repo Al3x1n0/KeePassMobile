@@ -451,6 +451,7 @@
   "templateIssueDate": "Date de délivrance",
   "templateHolder": "Titulaire de la carte",
   "entryTemplateEmpty": "Nouvelle entrée",
+  "entryMoreTemplates": "Plus de modèles...",
   "settingsExpireTan": "Marquer les entrées TAN comme expirées à l’ouverture",
   "settingsExpireTanHint": "Marque un TAN comme utilisé lorsque vous ouvrez sa fiche.",
   "entryEditTotpScan": "Scanner un QR code",
