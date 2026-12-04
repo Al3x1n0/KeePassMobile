@@ -635,10 +635,10 @@ packages:
     dependency: "direct main"
     description:
       name: qr_scanner_offline_private
-      sha256: "59cc5c4d6cfcd307d4fdbd8e91813e0831691964aaa04d89d7606c26619820dd"
+      sha256: c45a6e1fb182454d3b3a096b03bf486c8cc28a5379a4a7110d9c3e27ae167678
       url: "https://pub.dev"
     source: hosted
-    version: "0.2.0-alpha.3"
+    version: "1.0.0"
   record_use:
     dependency: transitive
     description:
