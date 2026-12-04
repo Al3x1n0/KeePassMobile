@@ -3330,7 +3330,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorSaveRecovery.
   ///
   /// In en, this message translates to:
-  /// **'The original file may be incomplete or damaged. Export the verified encrypted copy now before closing. A private recovery copy is retained on Android until a save is verified.'**
+  /// **'The original file may be incomplete or damaged. Export the verified encrypted copy now before closing. A private recovery copy is retained until a save is verified.'**
   String get errorSaveRecovery;
 }
 

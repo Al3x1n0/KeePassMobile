@@ -140,6 +140,27 @@ void main() {
       of('Unexpected security result code', -25300),
       BiometricKeyError.failed,
     );
+    // iOS LocalAuthentication / Keychain codes (int details, string details, or code)
+    expect(of('LAError.userCancel', -2), BiometricKeyError.canceled);
+    expect(of('LAError.userFallback', -3), BiometricKeyError.canceled);
+    expect(of('LAError.systemCancel', -4), BiometricKeyError.canceled);
+    expect(of('LAError.appCancel', -9), BiometricKeyError.canceled);
+    expect(of('LAError.passcodeNotSet', -5), BiometricKeyError.unavailable);
+    expect(of('LAError.biometryNotAvailable', -6), BiometricKeyError.unavailable);
+    expect(of('LAError.biometryNotEnrolled', -7), BiometricKeyError.unavailable);
+    expect(of('LAError.notInteractive', -11), BiometricKeyError.unavailable);
+    expect(of('LAError.watchNotAvailable', -1004), BiometricKeyError.unavailable);
+    expect(of('errSecNotAvailable', -25291), BiometricKeyError.unavailable);
+    expect(of('errSecInteractionNotAllowed', -25308), BiometricKeyError.unavailable);
+    expect(of('LAError.authenticationFailed', -1), BiometricKeyError.failed);
+    expect(of('LAError.biometryLockout', -8), BiometricKeyError.failed);
+    expect(of('LAError.invalidContext', -10), BiometricKeyError.failed);
+    expect(of('errSecAuthFailed', -25293), BiometricKeyError.failed);
+    expect(of('string details', '-8'), BiometricKeyError.failed);
+    expect(
+      BiometricKeyStore.errorOf(PlatformException(code: '-2', message: 'cancel')),
+      BiometricKeyError.canceled,
+    );
   });
 
   test('device bloccato su read preserva marker e chiave salvata', () async {

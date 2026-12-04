@@ -585,5 +585,5 @@
   "recycleBinEmpty": "Svuota cestino",
   "recycleBinEmptyDescription": "Tutte le voci e i sottogruppi nel cestino verranno eliminati definitivamente. Questa operazione non può essere annullata.",
   "recycleBinEmptyConfirm": "Svuota",
-  "errorSaveRecovery": "Il file originale potrebbe essere incompleto o danneggiato. Esporta subito la copia cifrata verificata prima di chiudere. Su Android una copia privata di recupero viene conservata fino a un salvataggio verificato."
+  "errorSaveRecovery": "Il file originale potrebbe essere incompleto o danneggiato. Esporta subito la copia cifrata verificata prima di chiudere. Una copia privata di recupero viene conservata fino a un salvataggio verificato."
 }

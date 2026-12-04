@@ -239,7 +239,7 @@ class FileStorage {
       return;
     }
     checkBeforeWrite?.call();
-    if (Platform.isAndroid && _localFile(ref) == null) {
+    if (_usesDocumentRecovery(ref)) {
       try {
         await _documents.writeDatabase(
           ref.uri,
@@ -259,18 +259,14 @@ class FileStorage {
   }
 
   Future<Uint8List?> readDatabaseRecovery(FileRef ref) async {
-    if (!Platform.isAndroid ||
-        RemoteStorage.handles(ref) ||
-        _localFile(ref) != null) {
+    if (!_usesDocumentRecovery(ref)) {
       return null;
     }
     return _documents.readDatabaseRecovery(ref.uri);
   }
 
   Future<void> confirmDatabase(FileRef ref, Uint8List bytes) async {
-    if (Platform.isAndroid &&
-        !RemoteStorage.handles(ref) &&
-        _localFile(ref) == null) {
+    if (_usesDocumentRecovery(ref)) {
       await _documents.confirmDatabase(ref.uri, fileHashOf(bytes));
     }
   }
@@ -405,6 +401,11 @@ class FileStorage {
     final uri = Uri.tryParse(ref.uri);
     return uri != null && uri.scheme == 'file' ? File.fromUri(uri) : null;
   }
+
+  static bool _usesDocumentRecovery(FileRef ref) =>
+      !RemoteStorage.handles(ref) &&
+      _localFile(ref) == null &&
+      ref.uri != DocumentAccess.demoDatabaseUri;
 }
 
 final fileStorageProvider = Provider<FileStorage>(

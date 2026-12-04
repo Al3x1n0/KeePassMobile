@@ -26,6 +26,8 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>KPMSharedKeychainGroup</key>
 	<string>$(AppIdentifierPrefix)io.github.al3x1n0.keepassmobile.shared</string>
 	<key>LSApplicationQueriesSchemes</key>

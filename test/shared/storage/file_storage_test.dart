@@ -3,13 +3,19 @@ import 'dart:typed_data';
 
 import 'package:document_access/document_access.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keepass_mobile/shared/database/external_change.dart';
 import 'package:keepass_mobile/shared/storage/file_storage.dart';
+import 'package:keepass_mobile/shared/storage/webdav_client.dart';
 import 'package:kpasslib/kpasslib.dart';
 
 /// Documenti in memoria al posto del plugin nativo.
 class _FakeDocuments extends DocumentAccess {
   final files = <String, Uint8List>{};
+  final recoveryFiles = <String, Uint8List>{};
   final released = <String>[];
+  final writeDatabaseCalls =
+      <({String uri, Uint8List bytes, String? expectedHash, String? recoveryHash})>[];
+  final confirmCalls = <({String uri, String hash})>[];
   String? refreshTo;
   Exception? failWith;
   bool demoRemoved = false;
@@ -72,6 +78,37 @@ class _FakeDocuments extends DocumentAccess {
   Future<void> write(String uri, Uint8List bytes) async {
     if (failWith case final e?) throw e;
     files[uri] = bytes;
+  }
+
+  @override
+  Future<void> writeDatabase(
+    String uri,
+    Uint8List bytes, {
+    String? expectedHash,
+    String? recoveryHash,
+  }) async {
+    writeDatabaseCalls.add((
+      uri: uri,
+      bytes: bytes,
+      expectedHash: expectedHash,
+      recoveryHash: recoveryHash,
+    ));
+    if (failWith case final e?) throw e;
+    files[uri] = bytes;
+    recoveryFiles[uri] = bytes;
+  }
+
+  @override
+  Future<Uint8List?> readDatabaseRecovery(String uri) async {
+    if (failWith case final e?) throw e;
+    return recoveryFiles[uri];
+  }
+
+  @override
+  Future<void> confirmDatabase(String uri, String hash) async {
+    confirmCalls.add((uri: uri, hash: hash));
+    if (failWith case final e?) throw e;
+    recoveryFiles.remove(uri);
   }
 
   @override
@@ -283,6 +320,77 @@ void main() {
 
       documents.failWith = const DocumentUnavailableException();
       await storage.release(ref);
+    });
+  });
+
+  group('integrità e recupero documenti (Android e iOS)', () {
+    const bookmark = FileRef(uri: 'bookmark:abc', name: 'vault.kdbx');
+    const remote = FileRef(uri: 'https://example.com/vault.kdbx', name: 'vault.kdbx');
+    const demo = FileRef(
+      uri: DocumentAccess.demoDatabaseUri,
+      name: 'Rifugio-Aurora.kdbx',
+    );
+
+    test('writeDatabase su bookmark inoltra hash atteso e di recupero', () async {
+      final previousBytes = Uint8List.fromList([1, 2, 3]);
+      final nextBytes = Uint8List.fromList([4, 5, 6]);
+      final previous = StoredFile(ref: bookmark, bytes: previousBytes);
+
+      await storage.writeDatabase(
+        bookmark,
+        nextBytes,
+        previous,
+        recoveryHash: 'rec-hash',
+      );
+
+      expect(documents.writeDatabaseCalls, hasLength(1));
+      final call = documents.writeDatabaseCalls.single;
+      expect(call.uri, bookmark.uri);
+      expect(call.bytes, nextBytes);
+      expect(call.expectedHash, fileHashOf(previousBytes));
+      expect(call.recoveryHash, 'rec-hash');
+      expect(await storage.readDatabaseRecovery(bookmark), nextBytes);
+
+      await storage.confirmDatabase(bookmark, nextBytes);
+      expect(documents.confirmCalls.single.uri, bookmark.uri);
+      expect(documents.confirmCalls.single.hash, fileHashOf(nextBytes));
+      expect(await storage.readDatabaseRecovery(bookmark), isNull);
+    });
+
+    test('writeDatabase traduce conflict in RemoteConflictException e errori in FileWriteException', () async {
+      documents.failWith = const DocumentAccessException('conflict');
+      await expectLater(
+        storage.writeDatabase(bookmark, Uint8List.fromList([1]), null),
+        throwsA(isA<RemoteConflictException>()),
+      );
+
+      documents.failWith = const DocumentUnavailableException();
+      await expectLater(
+        storage.writeDatabase(bookmark, Uint8List.fromList([1]), null),
+        throwsA(isA<FileWriteException>()),
+      );
+    });
+
+    test('file://, demo e remoti non usano il recupero document_access', () async {
+      final localRef = local('local.kdbx');
+      final bytes = Uint8List.fromList([9, 8, 7]);
+      documents.recoveryFiles[localRef.uri] = bytes;
+      documents.recoveryFiles[remote.uri] = bytes;
+      documents.recoveryFiles[demo.uri] = bytes;
+
+      await storage.writeDatabase(demo, bytes, null);
+      await storage.writeDatabase(localRef, bytes, null);
+
+      expect(documents.writeDatabaseCalls, isEmpty);
+      expect(documents.files[demo.uri], bytes);
+      expect(await storage.readDatabaseRecovery(localRef), isNull);
+      expect(await storage.readDatabaseRecovery(remote), isNull);
+      expect(await storage.readDatabaseRecovery(demo), isNull);
+
+      await storage.confirmDatabase(localRef, bytes);
+      await storage.confirmDatabase(remote, bytes);
+      await storage.confirmDatabase(demo, bytes);
+      expect(documents.confirmCalls, isEmpty);
     });
   });
 }

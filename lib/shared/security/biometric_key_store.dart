@@ -289,7 +289,8 @@ class BiometricKeyStore {
   }
 
   /// Motivo dell'errore del plugin. Android lo riporta solo nel messaggio
-  /// (codici di `BiometricPrompt`), iOS nel codice di stato del Keychain.
+  /// (codici di `BiometricPrompt`), iOS nel codice di stato del Keychain o
+  /// di `LocalAuthentication`.
   @visibleForTesting
   static BiometricKeyError errorOf(PlatformException e) {
     final message = e.message ?? '';
@@ -313,10 +314,25 @@ class BiometricKeyStore {
         _ => BiometricKeyError.failed,
       };
     }
-    return switch (e.details) {
-      -128 => BiometricKeyError.canceled, // errSecUserCanceled
-      -25291 || -25308 =>
-        BiometricKeyError.unavailable, // NotAvailable, InteractionNotAllowed
+    final iosCode = switch (e.details) {
+      final int code => code,
+      final String text => int.tryParse(text),
+      _ => int.tryParse(e.code),
+    };
+    return switch (iosCode) {
+      // errSecUserCanceled (-128), LAError.userCancel (-2),
+      // LAError.userFallback (-3), LAError.systemCancel (-4),
+      // LAError.appCancel (-9).
+      -128 || -2 || -3 || -4 || -9 => BiometricKeyError.canceled,
+      // errSecNotAvailable (-25291), errSecInteractionNotAllowed (-25308),
+      // LAError.passcodeNotSet (-5), LAError.biometryNotAvailable (-6),
+      // LAError.biometryNotEnrolled (-7), LAError.notInteractive (-11),
+      // LAError.watchNotAvailable / biometryDisconnected (-1004).
+      -25291 || -25308 || -5 || -6 || -7 || -11 || -1004 =>
+        BiometricKeyError.unavailable,
+      // errSecAuthFailed (-25293), errSecItemNotFound (-25300),
+      // LAError.authenticationFailed (-1), LAError.biometryLockout (-8),
+      // LAError.invalidContext (-10).
       _ => BiometricKeyError.failed,
     };
   }
