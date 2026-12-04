@@ -116,180 +116,174 @@ class _FileSelectViewState extends ConsumerState<FileSelectView>
     final menuActions = [
       if (!widget.additional)
         SpeedDialAction(
-          heroTag: 'file-select-menu-${l10n.fileSelectNewDatabase}-${widget.additional}',
+          heroTag:
+              'file-select-menu-${l10n.fileSelectNewDatabase}-${widget.additional}',
           label: l10n.fileSelectNewDatabase,
           icon: const Icon(Icons.note_add_outlined),
           onPressed: () => context.push(AppRoutes.createDatabase),
         ),
       SpeedDialAction(
-        heroTag: 'file-select-menu-${l10n.fileSelectOpenFile}-${widget.additional}',
+        heroTag:
+            'file-select-menu-${l10n.fileSelectOpenFile}-${widget.additional}',
         label: l10n.fileSelectOpenFile,
         icon: const Icon(Icons.folder_open),
         onPressed: _openFile,
       ),
       SpeedDialAction(
-        heroTag: 'file-select-menu-${l10n.remoteOpenTitle}-${widget.additional}',
+        heroTag:
+            'file-select-menu-${l10n.remoteOpenTitle}-${widget.additional}',
         label: l10n.remoteOpenTitle,
         icon: const Icon(Icons.cloud_outlined),
         onPressed: () => context.push(
-          widget.additional
-              ? AppRoutes.additionalRemote
-              : AppRoutes.remoteOpen,
+          widget.additional ? AppRoutes.additionalRemote : AppRoutes.remoteOpen,
         ),
       ),
     ];
 
-        final content = SafeArea(
-          bottom: false,
-          child: recents.isEmpty
-              ? LayoutBuilder(
-                  builder: (context, constraints) => SingleChildScrollView(
-                    padding: EdgeInsets.only(bottom: bottomClearance),
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: math.max(
-                          0,
-                          constraints.maxHeight - bottomClearance,
-                        ),
-                      ),
-                      child: Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.l),
-                          child: Text(
-                            l10n.fileSelectNoRecent,
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
+    final content = SafeArea(
+      bottom: false,
+      child: recents.isEmpty
+          ? LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                padding: EdgeInsets.only(bottom: bottomClearance),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: math.max(
+                      0,
+                      constraints.maxHeight - bottomClearance,
+                    ),
+                  ),
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.l),
+                      child: Text(
+                        l10n.fileSelectNoRecent,
+                        textAlign: TextAlign.center,
                       ),
                     ),
                   ),
-                )
-              : ListView.builder(
-                  padding: EdgeInsets.only(bottom: bottomClearance),
-                  itemCount: recents.length + 1,
-                  itemBuilder: (context, index) {
-                    if (index == 0) {
-                      return Padding(
-                        padding: const EdgeInsets.fromLTRB(
-                          AppSpacing.m,
-                          AppSpacing.m,
-                          AppSpacing.m,
-                          AppSpacing.s,
-                        ),
-                        child: Semantics(
-                          header: true,
-                          child: Text(
-                            l10n.fileSelectRecentFiles,
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                        ),
-                      );
-                    }
-                    final recent = recents[index - 1];
-                    final remote = RemoteStorage.handles(recent.database);
-                    final demo = ref
-                        .read(demoDatabaseRepositoryProvider)
-                        .isDemo(recent.database);
-                    return ListTile(
-                      leading: Icon(
-                        remote
-                            ? Icons.cloud_outlined
-                            : Icons.description_outlined,
+                ),
+              ),
+            )
+          : ListView.builder(
+              padding: EdgeInsets.only(bottom: bottomClearance),
+              itemCount: recents.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.m,
+                      AppSpacing.m,
+                      AppSpacing.m,
+                      AppSpacing.s,
+                    ),
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        l10n.fileSelectRecentFiles,
+                        style: Theme.of(context).textTheme.titleSmall,
                       ),
-                      title: Text(recent.database.name),
-                      subtitle: demo
-                          ? Text(l10n.demoDatabaseSubtitle)
-                          : remote
-                          ? Text(Uri.tryParse(recent.database.uri)?.host ?? '')
-                          : null,
-                      trailing: widget.additional
-                          ? null
-                          : IconButton(
-                              tooltip: l10n.fileSelectRemove,
-                              icon: const Icon(Icons.close),
-                              onPressed: () async {
-                                if (demo) {
-                                  final confirmed =
-                                      await showDemoDatabaseRemovalDialog(
-                                        context,
-                                      );
-                                  if (!confirmed || !context.mounted) return;
-                                }
-                                try {
-                                  await ref
-                                      .read(recentFilesProvider.notifier)
-                                      .forget(recent);
-                                } on Exception {
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context)
-                                        .showAppSnackBar(
-                                          SnackBar(
-                                            content: Text(l10n.errorGeneric),
-                                          ),
-                                        );
-                                  }
-                                }
-                              },
-                            ),
-                      onTap: () => context.push(
-                        widget.additional
-                            ? AppRoutes.additionalUnlock
-                            : AppRoutes.unlock,
-                        extra: UnlockArgs(
-                          additional: widget.additional,
-                          lockGeneration: ref
-                              .read(databaseSessionProvider.notifier)
-                              .lockGeneration,
-                          database: PickedFile(ref: recent.database),
-                          keyFile: switch (recent.keyFile) {
-                            final key? => PickedFile(ref: key),
-                            null => null,
+                    ),
+                  );
+                }
+                final recent = recents[index - 1];
+                final remote = RemoteStorage.handles(recent.database);
+                final demo = ref
+                    .read(demoDatabaseRepositoryProvider)
+                    .isDemo(recent.database);
+                return ListTile(
+                  leading: Icon(
+                    remote ? Icons.cloud_outlined : Icons.description_outlined,
+                  ),
+                  title: Text(recent.database.name),
+                  subtitle: demo
+                      ? Text(l10n.demoDatabaseSubtitle)
+                      : remote
+                      ? Text(Uri.tryParse(recent.database.uri)?.host ?? '')
+                      : null,
+                  trailing: widget.additional
+                      ? null
+                      : IconButton(
+                          tooltip: l10n.fileSelectRemove,
+                          icon: const Icon(Icons.close),
+                          onPressed: () async {
+                            if (demo) {
+                              final confirmed =
+                                  await showDemoDatabaseRemovalDialog(context);
+                              if (!confirmed || !context.mounted) return;
+                            }
+                            try {
+                              await ref
+                                  .read(recentFilesProvider.notifier)
+                                  .forget(recent);
+                            } on Exception {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showAppSnackBar(
+                                  SnackBar(content: Text(l10n.errorGeneric)),
+                                );
+                              }
+                            }
                           },
                         ),
-                      ),
-                    );
-                  },
-                ),
-        );
-
-        return PopScope(
-          canPop: !_menuOpen,
-          onPopInvokedWithResult: (didPop, _) {
-            if (!didPop) {
-              _closeMenu();
-            }
-          },
-          child: Scaffold(
-            appBar: AppBar(
-              title: Text(l10n.fileSelectTitle),
-              actions: [
-                if (!widget.additional)
-                  IconButton(
-                    tooltip: l10n.settingsTitle,
-                    icon: const Icon(Icons.settings_outlined),
-                    onPressed: () => context.push(AppRoutes.appSettings),
+                  onTap: () => context.push(
+                    widget.additional
+                        ? AppRoutes.additionalUnlock
+                        : AppRoutes.unlock,
+                    extra: UnlockArgs(
+                      additional: widget.additional,
+                      lockGeneration: ref
+                          .read(databaseSessionProvider.notifier)
+                          .lockGeneration,
+                      database: PickedFile(ref: recent.database),
+                      keyFile: switch (recent.keyFile) {
+                        final key? => PickedFile(ref: key),
+                        null => null,
+                      },
+                    ),
                   ),
-              ],
+                );
+              },
             ),
-            floatingActionButton: SpeedDialFab(
-              heroTag: 'file-select-toggle-${widget.additional}',
-              open: _menuOpen,
-              onPressed: _toggleMenu,
-              tooltip: _menuOpen ? l10n.close : l10n.fileSelectOpenMenu,
-              icon: const Icon(Icons.folder_outlined),
-            ),
-            floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-            floatingActionButtonAnimator: FloatingActionButtonAnimator.scaling,
-            body: SpeedDialOverlay(
-              open: _menuOpen,
-              controller: _menuController,
-              onClose: _closeMenu,
-              actions: menuActions,
-              heroTagPrefix: 'file-select-menu-${widget.additional}',
-              child: content,
-            ),
-          ),
-        );
+    );
+
+    return PopScope(
+      canPop: !_menuOpen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _closeMenu();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(l10n.fileSelectTitle),
+          actions: [
+            if (!widget.additional)
+              IconButton(
+                tooltip: l10n.settingsTitle,
+                icon: const Icon(Icons.settings_outlined),
+                onPressed: () => context.push(AppRoutes.appSettings),
+              ),
+          ],
+        ),
+        floatingActionButton: SpeedDialFab(
+          heroTag: 'file-select-toggle-${widget.additional}',
+          open: _menuOpen,
+          onPressed: _toggleMenu,
+          tooltip: _menuOpen ? l10n.close : l10n.fileSelectOpenMenu,
+          icon: const Icon(Icons.folder_outlined),
+        ),
+        floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
+        floatingActionButtonAnimator: FloatingActionButtonAnimator.scaling,
+        body: SpeedDialOverlay(
+          open: _menuOpen,
+          controller: _menuController,
+          onClose: _closeMenu,
+          actions: menuActions,
+          heroTagPrefix: 'file-select-menu-${widget.additional}',
+          child: content,
+        ),
+      ),
+    );
   }
 
   Future<void> _openFile() async {
