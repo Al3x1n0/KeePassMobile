@@ -626,12 +626,11 @@ class _GroupViewState extends ConsumerState<GroupView>
         ? templates.take(3).toList()
         : templates;
     return [
-      if (templates.length > 3)
-        SpeedDialAction(
-          label: l10n.entryMoreTemplates,
-          icon: const Icon(Icons.apps),
-          onPressed: () => _addItem(context, database, groupId),
-        ),
+      SpeedDialAction(
+        label: l10n.entryTemplateEmpty,
+        icon: const Icon(Icons.add),
+        onPressed: () => context.push(AppRoutes.newEntry(groupId)),
+      ),
       for (final template in visibleTemplates)
         SpeedDialAction(
           label: entryTitle(template).isEmpty
@@ -643,11 +642,12 @@ class _GroupViewState extends ConsumerState<GroupView>
             extra: itemIdOf(template),
           ),
         ),
-      SpeedDialAction(
-        label: l10n.entryTemplateEmpty,
-        icon: const Icon(Icons.add),
-        onPressed: () => context.push(AppRoutes.newEntry(groupId)),
-      ),
+      if (templates.length > 3)
+        SpeedDialAction(
+          label: l10n.entryMoreTemplates,
+          icon: const Icon(Icons.apps),
+          onPressed: () => _addItem(context, database, groupId),
+        ),
     ];
   }
 

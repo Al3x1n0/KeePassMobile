@@ -114,7 +114,7 @@ void main() {
     expect(nav.extra, isNull);
   });
 
-  testWidgets('<= 3 modelli: mostra Nuova voce in basso + tutti i modelli, larghezza uniforme', (
+  testWidgets('<= 3 modelli: mostra Nuova voce in alto + tutti i modelli, larghezza uniforme', (
     tester,
   ) async {
     final nav = await _pumpHome(
@@ -137,13 +137,13 @@ void main() {
     expect(beta, findsOneWidget);
     expect(zeta, findsOneWidget);
 
-    // "Nuova voce" è l'elemento più in basso (più vicino al FAB principale).
+    // "Nuova voce" è in alto, seguita dai modelli dall'alto al basso.
     expect(
       tester.getCenter(newEntry).dy,
-      greaterThan(tester.getCenter(zeta).dy),
+      lessThan(tester.getCenter(alfa).dy),
     );
-    expect(tester.getCenter(zeta).dy, greaterThan(tester.getCenter(beta).dy));
-    expect(tester.getCenter(beta).dy, greaterThan(tester.getCenter(alfa).dy));
+    expect(tester.getCenter(alfa).dy, lessThan(tester.getCenter(beta).dy));
+    expect(tester.getCenter(beta).dy, lessThan(tester.getCenter(zeta).dy));
 
     // Tutti gli elementi espansi hanno esattamente la stessa larghezza.
     final fabs = tester
@@ -165,7 +165,7 @@ void main() {
     expect(nav.extra, isA<String>());
   });
 
-  testWidgets('> 3 modelli: Altri modelli in cima, 3 modelli, Nuova voce in basso', (
+  testWidgets('> 3 modelli: Nuova voce in alto, 3 modelli, Altri modelli in basso', (
     tester,
   ) async {
     await _pumpHome(
@@ -191,13 +191,13 @@ void main() {
     expect(find.text('Delta'), findsNothing);
     expect(find.text('Echo'), findsNothing);
 
-    // Ordine dall'alto al basso: Altri modelli -> 3 modelli -> Nuova voce.
-    expect(tester.getCenter(more).dy, lessThan(tester.getCenter(alfa).dy));
+    // Ordine dall'alto al basso: Nuova voce -> 3 modelli -> Altri modelli.
+    expect(tester.getCenter(newEntry).dy, lessThan(tester.getCenter(alfa).dy));
     expect(tester.getCenter(alfa).dy, lessThan(tester.getCenter(bravo).dy));
     expect(tester.getCenter(bravo).dy, lessThan(tester.getCenter(charlie).dy));
     expect(
       tester.getCenter(charlie).dy,
-      lessThan(tester.getCenter(newEntry).dy),
+      lessThan(tester.getCenter(more).dy),
     );
 
     // Larghezza uniforme per tutte le 5 pillole.
