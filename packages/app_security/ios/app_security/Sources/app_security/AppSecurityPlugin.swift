@@ -32,7 +32,13 @@ public class AppSecurityPlugin: NSObject, FlutterPlugin, FlutterStreamHandler {
       result(
         LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &error))
     case "isDeviceLocked":
-      result(false)
+      if Thread.isMainThread {
+        result(!UIApplication.shared.isProtectedDataAvailable)
+      } else {
+        DispatchQueue.main.async {
+          result(!UIApplication.shared.isProtectedDataAvailable)
+        }
+      }
     default:
       result(FlutterMethodNotImplemented)
     }

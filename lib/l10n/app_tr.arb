@@ -532,5 +532,5 @@
   "recycleBinEmpty": "Geri dönüşüm kutusunu boşalt",
   "recycleBinEmptyDescription": "Geri dönüşüm kutusundaki tüm kayıtlar ve alt gruplar kalıcı olarak silinecek. Bu işlem geri alınamaz.",
   "recycleBinEmptyConfirm": "Boşalt",
-  "errorSaveRecovery": "Asıl dosya eksik veya hasarlı olabilir. Kapatmadan önce doğrulanmış şifreli kopyayı şimdi dışa aktarın. Android’de özel kurtarma kopyası, bir kayıt doğrulanana kadar saklanır."
+  "errorSaveRecovery": "Asıl dosya eksik veya hasarlı olabilir. Kapatmadan önce doğrulanmış şifreli kopyayı şimdi dışa aktarın. Özel kurtarma kopyası, bir kayıt doğrulanana kadar saklanır."
 }

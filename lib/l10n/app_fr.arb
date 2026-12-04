@@ -532,5 +532,5 @@
   "recycleBinEmpty": "Vider la corbeille",
   "recycleBinEmptyDescription": "Toutes les entrées et tous les sous-groupes de la corbeille seront définitivement supprimés. Cette action est irréversible.",
   "recycleBinEmptyConfirm": "Vider",
-  "errorSaveRecovery": "Le fichier original peut être incomplet ou endommagé. Exportez la copie chiffrée vérifiée avant de fermer. Sur Android, une copie privée de récupération est conservée jusqu’à la vérification d’un enregistrement."
+  "errorSaveRecovery": "Le fichier original peut être incomplet ou endommagé. Exportez la copie chiffrée vérifiée avant de fermer. Une copie privée de récupération est conservée jusqu’à la vérification d’un enregistrement."
 }

@@ -82,6 +82,37 @@ public class DocumentAccessPlugin: NSObject, FlutterPlugin, UIDocumentPickerDele
         try self.write(uri, bytes.data)
         return nil
       }
+    case "writeDatabase":
+      guard let uri = args?["uri"] as? String else { return result(Self.error("unavailable")) }
+      guard let bytes = args?["bytes"] as? FlutterStandardTypedData else {
+        return result(Self.error("io"))
+      }
+      let expectedHash = args?["expectedHash"] as? String
+      let recoveryHash = args?["recoveryHash"] as? String
+      runIo(result) {
+        if uri == Self.demoUri {
+          try self.write(uri, bytes.data)
+        } else {
+          try self.writeDatabase(
+            uri, bytes.data, expectedHash: expectedHash, recoveryHash: recoveryHash)
+        }
+        return nil
+      }
+    case "readDatabaseRecovery":
+      guard let uri = args?["uri"] as? String else { return result(Self.error("unavailable")) }
+      runIo(result) {
+        if uri == Self.demoUri { return nil }
+        guard let data = try self.readDatabaseRecovery(uri) else { return nil }
+        return FlutterStandardTypedData(bytes: data)
+      }
+    case "confirmDatabase":
+      guard let uri = args?["uri"] as? String else { return result(Self.error("unavailable")) }
+      guard let hash = args?["hash"] as? String else { return result(Self.error("io")) }
+      runIo(result) {
+        if uri == Self.demoUri { return nil }
+        try self.confirmDatabase(uri, hash: hash)
+        return nil
+      }
     case "ensureDemoDatabase":
       guard let bytes = args?["bytes"] as? FlutterStandardTypedData else {
         return result(Self.error("io"))
@@ -436,6 +467,99 @@ public class DocumentAccessPlugin: NSObject, FlutterPlugin, UIDocumentPickerDele
     let (url, _) = try resolve(uri)
     let accessing = url.startAccessingSecurityScopedResource()
     defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+    try coordinatedWrite(url, data: data)
+  }
+
+  private func writeDatabase(
+    _ uri: String,
+    _ data: Data,
+    expectedHash: String?,
+    recoveryHash: String?
+  ) throws {
+    let (url, _) = try resolve(uri)
+    let accessing = url.startAccessingSecurityScopedResource()
+    defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+    let transaction = try recoveryTransaction(uri, url: url)
+    try transaction.write(data, expectedHash: expectedHash, recoveryHash: recoveryHash)
+  }
+
+  private func readDatabaseRecovery(_ uri: String) throws -> Data? {
+    let file = try Self.recoveryFile(for: uri, create: false)
+    guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+    return try Data(contentsOf: file)
+  }
+
+  private func confirmDatabase(_ uri: String, hash: String) throws {
+    let file = try Self.recoveryFile(for: uri, create: false)
+    guard FileManager.default.fileExists(atPath: file.path) else { return }
+    let (url, _) = try resolve(uri)
+    let accessing = url.startAccessingSecurityScopedResource()
+    defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+    let transaction = try recoveryTransaction(uri, url: url)
+    try transaction.confirm(hash: hash)
+  }
+
+  private func recoveryTransaction(_ uri: String, url: URL) throws -> DatabaseRecoveryTransaction {
+    let file = try Self.recoveryFile(for: uri, create: false)
+    let store = FileRecoveryStore(file: file) {
+      _ = try Self.recoveryFolder(create: true)
+    }
+    return DatabaseRecoveryTransaction(
+      store: store,
+      readDocument: { try self.coordinatedRead(url) },
+      writeDocument: { try self.coordinatedWrite(url, data: $0) }
+    )
+  }
+
+  private static func recoveryFolder(create: Bool) throws -> URL {
+    let manager = FileManager.default
+    var folder = try manager.url(
+      for: .applicationSupportDirectory,
+      in: .userDomainMask,
+      appropriateFor: nil,
+      create: create
+    ).appendingPathComponent("database_recovery", isDirectory: true)
+    if create {
+      try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      try folder.setResourceValues(values)
+    }
+    return folder
+  }
+
+  private static func recoveryFile(for uri: String, create: Bool) throws -> URL {
+    try recoveryFolder(create: create)
+      .appendingPathComponent(DatabaseRecoveryTransaction.digest(Data(uri.utf8)))
+  }
+
+  private final class FileRecoveryStore: DatabaseRecoveryStore {
+    private let file: URL
+    private let createFolder: () throws -> Void
+
+    init(file: URL, createFolder: @escaping () throws -> Void) {
+      self.file = file
+      self.createFolder = createFolder
+    }
+
+    func read() throws -> Data? {
+      guard FileManager.default.fileExists(atPath: file.path) else { return nil }
+      return try Data(contentsOf: file)
+    }
+
+    func write(_ data: Data) throws {
+      try createFolder()
+      try data.write(to: file, options: [.atomic, .completeFileProtection])
+    }
+
+    func delete() throws {
+      if FileManager.default.fileExists(atPath: file.path) {
+        try FileManager.default.removeItem(at: file)
+      }
+    }
+  }
+
+  private func coordinatedWrite(_ url: URL, data: Data) throws {
     var coordinationError: NSError?
     var writeError: Error?
     NSFileCoordinator().coordinate(
@@ -485,6 +609,9 @@ public class DocumentAccessPlugin: NSObject, FlutterPlugin, UIDocumentPickerDele
   }
 
   private static func code(for error: Error) -> String {
+    if error is DatabaseRecoveryConflict { return "conflict" }
+    if error is DatabaseRecoveryIoError { return "io" }
+    if error is DatabaseRecoveryInvalidKdbx { return "invalid_kdbx" }
     if error is Unavailable { return "unavailable" }
     if error is DocumentTooLarge { return "too_large" }
     let nsError = error as NSError

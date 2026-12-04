@@ -1811,5 +1811,5 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get errorSaveRecovery =>
-      'File asli mungkin tidak lengkap atau rusak. Ekspor salinan terenkripsi yang telah diverifikasi sebelum menutup. Di Android, salinan pemulihan pribadi disimpan hingga penyimpanan diverifikasi.';
+      'File asli mungkin tidak lengkap atau rusak. Ekspor salinan terenkripsi yang telah diverifikasi sebelum menutup. Salinan pemulihan pribadi disimpan hingga penyimpanan diverifikasi.';
 }

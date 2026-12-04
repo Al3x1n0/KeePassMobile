@@ -147,7 +147,18 @@ void main() {
               expect(
                 bounds.bottom,
                 lessThanOrEqualTo(
-                  tester.getRect(find.byType(FloatingActionButton)).top - 16,
+                  tester
+                          .getRect(
+                            find.byWidgetPredicate(
+                              (widget) =>
+                                  widget is FloatingActionButton &&
+                                  widget.runtimeType.toString() ==
+                                      'FloatingActionButton' &&
+                                  widget.tooltip == l10n.groupAddEntry,
+                            ),
+                          )
+                          .top -
+                      16,
                 ),
               );
             }

@@ -1829,5 +1829,5 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get errorSaveRecovery =>
-      'Die Originaldatei ist möglicherweise unvollständig oder beschädigt. Exportiere jetzt vor dem Schließen die geprüfte verschlüsselte Kopie. Unter Android bleibt eine private Wiederherstellungskopie bis zum nächsten geprüften Speichern erhalten.';
+      'Die Originaldatei ist möglicherweise unvollständig oder beschädigt. Exportiere jetzt vor dem Schließen die geprüfte verschlüsselte Kopie. Eine private Wiederherstellungskopie bleibt bis zum nächsten geprüften Speichern erhalten.';
 }

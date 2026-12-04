@@ -7,6 +7,7 @@ import 'package:keepass_mobile/features/group/group_view.dart';
 import 'package:keepass_mobile/l10n/app_localizations.dart';
 import 'package:keepass_mobile/shared/database/database_session.dart';
 import 'package:keepass_mobile/shared/storage/file_storage.dart';
+import 'package:keepass_mobile/shared/ui/speed_dial.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/test_database.dart';
@@ -189,7 +190,7 @@ void main() {
 
     // then
     expect(_bar(), findsNothing);
-    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.byType(SpeedDialFab), findsNothing);
     expect(tester.widget<ListView>(list).padding, isNull);
     final scaffold = find.descendant(
       of: find.byType(GroupView),
@@ -203,7 +204,7 @@ void main() {
     expect(_bar(), findsOneWidget);
     expect(tester.getRect(_bar()), normalBounds);
     expect(tester.widget<ListView>(list).padding, normalPadding);
-    expect(find.byType(FloatingActionButton), findsOneWidget);
+    expect(find.byType(SpeedDialFab), findsOneWidget);
 
     await tester.longPress(find.widgetWithText(ListTile, 'Banca'));
     await tester.pumpAndSettle();

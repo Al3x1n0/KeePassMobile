@@ -1715,7 +1715,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get errorSaveRecovery =>
-      '原文件可能不完整或已损坏。关闭前请立即导出经过验证的加密副本。Android 会保留私有恢复副本，直到保存通过验证。';
+      '原文件可能不完整或已损坏。关闭前请立即导出经过验证的加密副本。系统会保留私有恢复副本，直到保存通过验证。';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -3429,5 +3429,5 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get errorSaveRecovery =>
-      '原始檔案可能不完整或已損毀。關閉前請立即匯出已驗證的加密副本。Android 會保留私有復原副本，直到儲存通過驗證。';
+      '原始檔案可能不完整或已損毀。關閉前請立即匯出已驗證的加密副本。系統會保留私有復原副本，直到儲存通過驗證。';
 }
